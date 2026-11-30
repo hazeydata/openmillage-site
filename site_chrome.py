@@ -108,7 +108,7 @@ TX_SPECIAL_CSS = "\n".join([
     '#sp-groups>details.cgroup>ul.splist{margin:0 0 var(--s1)}'
 ])
 TX_RATES_NOWRAP = "table.tx-rates td.num{white-space:nowrap}"
-TX_RATES_CSS = TX_RATES_NOWRAP + "@media (max-width:40rem){table.tx-rates th,table.tx-rates td," + FL_SD_TIGHT + "{padding:.5rem .35rem}}"
+TX_RATES_CSS = TX_RATES_NOWRAP + "@media (max-width:40rem){table.tx-rates th,table.tx-rates td," + FL_SD_TIGHT + "{padding:.5rem .35rem}}" + "@media(max-width:22.5rem){.tx-rates{font-size:.75rem}}"
 CSS += ISD_STYLE + ISD_DISPLAY + "\n" + TX_HUB_CSS + "\n" + TX_SPECIAL_CSS + "\n" + TX_RATES_CSS + "\n"
 # FL hub county cells and FL county-page special-district tables (OM-FL-COVERAGE-001 by-eye r1 fixes 1 and 4): county names (not the
 # two-county city rows) never wrap; county and body names never break mid-word (overrides the global a{overflow-wrap:anywhere}).

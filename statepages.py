@@ -271,7 +271,7 @@ TX_SPECIAL_COPY = {
                  "with a rate above {t1} (0 to {t2})."),
     "scale_t2": ("Chart scale: 0 to {t2} per $100 of taxable value, because this district\u2019s rate went above {t1}; "
                  "most special-district pages use 0 to {t1}."),
-    "sp_group": "{type_label} ({n})",
+    "sp_group": "{type_label}\u00a0({n})",
     "tx_hub_link": "Texas special district tax rates: MUDs, ESDs, hospital districts and more",
     "tx_hub_tail": " School districts and many special districts have their own pages.",
     "title": "{name} tax rate {years}",
@@ -303,7 +303,7 @@ TX_SPECIAL_COPY = {
     "hub_more": ("Special districts in the data files without a page yet: {n:,}. Each is missing a published rate for at least one year, "
                  "so it’s counted here rather than listed."),
     "hub_filter": "Find a district or county",
-    "hub_group": "{county} ({n})",
+    "hub_group": "{county}\u00a0({n})",
     "hub_sources_h2": "Source files",
     "hub_source_item": "{year}: Texas Comptroller special district rates and levies",
     "llms_line": ("- Texas special district pages, {years}: hub {hub}; one page per special district at {base}/tx/<county-slug>/<special-district-slug>/ under its home county "
@@ -611,7 +611,7 @@ def ceiling(totals):
     """Shared y ceiling for every ISD page: smallest multiple of 0.25 >= the largest ISD total in the pinned files."""
     return ceil25(max(Decimal(t) for t in totals if t))
 
-SP_LABEL_FLOOR = 16      # special-district charts: the left end label's centre stays this many viewBox units above the zero rule (13-unit font)
+SP_LABEL_FLOOR = 20      # special-district charts: the left end label's centre stays this many viewBox units above the zero rule (clears em boxes as well as ink)
 SP_GROUP_OVER = 40       # a county with more built special pages than this groups them by type_label
 
 def _sp_totals(b):

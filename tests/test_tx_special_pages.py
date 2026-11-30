@@ -256,9 +256,9 @@ hub, hubh = parse(HUB), rd(HUB)
 sp_links = [h for h, _ in hub.links if h and re.fullmatch(r"/tx/[a-z0-9-]+-county/[a-z0-9-]+/", h)]
 ok(sorted(sp_links) == sorted(f"/{PATH[b]}" for b in BUILT) and len(sp_links) == N, f"AC12 hub links every built page exactly once ({len(sp_links)} links, computed {N})")
 groups = re.findall(r"<details class=cgroup(?: id=c-[A-Z])? data-c='[^']*'><summary>(.*?)</summary><ul class=counties>(.*?)</ul></details>", hubh)
-gc = [(html.unescape(h2).rsplit(" (", 1)[0], re.findall(r"href='([^']+)'", ul)) for h2, ul in groups]
+gc = [(html.unescape(h2).rsplit("\u00a0(", 1)[0], re.findall(r"href='([^']+)'", ul)) for h2, ul in groups]
 ok([c for c, _ in gc] == sorted(HOME) and all(sorted(l) == sorted(f"/{PATH[b]}" for b in HOME[c]) for c, l in gc)
-   and all(html.unescape(h2).endswith(f"({len(HOME[html.unescape(h2).rsplit(' (', 1)[0]])})") for h2, _ in groups),
+   and all(html.unescape(h2).endswith(f"({len(HOME[html.unescape(h2).rsplit("\u00a0(", 1)[0]])})") for h2, _ in groups),
    f"AC12 hub groups the links by home county ({len(gc)} groups, county order) with the computed count per county")
 ok(len(groups) == hubh.count("<details class=cgroup") and not re.search(r"<details[^>]*\bopen\b", hubh), "AC12 hub county groups are <details> in the HTML (crawlable, no JS-only list) and none is open by default")
 hm = main_of(hubh).replace(UNIT, "")
@@ -354,7 +354,7 @@ ok(not bad25, f"AC5/R4 every decimal on a special page is one of that body's CSV
 import math
 from fractions import Fraction
 Y_BASE, Y_TOP, VB_W, VB_H, LABEL_GAP = spm.ISD_Y_BASE, spm.ISD_Y_TOP, spm.ISD_W, spm.ISD_H, spm.ISD_LABEL_GAP
-ok((Y_BASE, Y_TOP, VB_W, VB_H) == (118, 14, 360, 164) and spm.SP_LABEL_FLOOR == 16 and spm.SP_GROUP_OVER == SP_OVER == 40, "ANN constants: viewBox 360x164, zero rule y 118, ceiling y 14, label floor 16, group threshold 40")
+ok((Y_BASE, Y_TOP, VB_W, VB_H) == (118, 14, 360, 164) and spm.SP_LABEL_FLOOR == 20 and spm.SP_GROUP_OVER == SP_OVER == 40, "ANN constants: viewBox 360x164, zero rule y 118, ceiling y 14, label floor 20, group threshold 40")
 c25 = lambda x: (Decimal(x) * 4).to_integral_value(rounding="ROUND_CEILING") / 4
 TOT = {b: {y: Decimal(RT(r["rate"])) for y, r, _ in ALLROWS[b] if r["levy_component"] == "total" and r["rate"]} for b in B}
 ALLV = sorted(v for b in B for v in TOT[b].values())
@@ -418,7 +418,7 @@ ok(not [p for p in glob.glob("docs/tx/school-districts/**/*.html", recursive=Tru
 ok("<svg" not in main_of(hubh), "ANN1 no chart on the hub")
 
 # ---------------- AC2: the left end label stays off the zero line ----------------
-FLOOR = Y_BASE - 16
+FLOOR = Y_BASE - 20
 def left_label(h):
     sv, circles, texts = parse_svg(h)
     return next(t for t in texts if t[0] == "v" and t[3] == "end"), circles, texts
@@ -429,24 +429,25 @@ for b in BUILT:
     if not (y <= FLOOR and (y == py if py <= FLOOR else y == FLOOR) and t == RT(next(r["rate"] for yy, r, _ in ALLROWS[b] if yy == min(TOT[b]) and r["levy_component"] == "total"))): bad_lab.append(b)
     clamped += py > FLOOR
     zero = next(tx for tx in texts if tx[0] == "m" and tx[4] == "0")
-    if zero[2] - y < 16: bad_lab.append((b, "touches 0"))
-ok(not bad_lab and clamped > 0, f"ANN2 every special page's left end label has y <= {FLOOR} ({Y_BASE} - 16), i.e. at least 16 units off the zero line; the label is clamped on {clamped} pages and the point keeps its true height: {bad_lab[:3]}")
+    if zero[2] - y < 20: bad_lab.append((b, "touches 0"))
+ok(not bad_lab and clamped > 0, f"ANN2 every special page's left end label has y <= {FLOOR} ({Y_BASE} - 20), i.e. at least 20 units off the zero line; the label is clamped on {clamped} pages and the point keeps its true height: {bad_lab[:3]}")
 for nm, g in (("G2 Travis County ESD #1", g2), ("G3 Austin Community College District", g3)):
     (cl, x, y, anc, t), circles, texts = left_label(H[g])
-    ok(circles[0][1] > FLOOR and y == FLOOR and y <= FLOOR and Y_BASE - y >= 16, f"ANN2 {nm}: the point is at y {circles[0][1]} (below the floor) and its left label {t} is drawn at y {y}, 16+ units above the 0 label at {Y_BASE}")
+    ok(circles[0][1] > FLOOR and y == FLOOR and y <= FLOOR and Y_BASE - y >= 20, f"ANN2 {nm}: the point is at y {circles[0][1]} (below the floor) and its left label {t} is drawn at y {y}, 20+ units above the 0 label at {Y_BASE}")
 bad_isd = []
 for p in glob.glob("docs/tx/*/*/index.html"):
     if p[len("docs/"):-len("index.html")] not in ISD_PATHS: continue
     h = rd(p)
     if "<svg" not in h: continue
     (cl, x, y, anc, t), circles, texts = left_label(h)
-    if not (y <= FLOOR and y == circles[0][1]): bad_isd.append(p)
-ok(not bad_isd, f"ANN2 ISD charts are unchanged: no ISD left label is at or below the floor, so none is clamped ({len(ISD_PATHS)} ISD pages): {bad_isd[:3]}")
+    if y != circles[0][1]: bad_isd.append(p)
+ok(not bad_isd, f"ANN2 ISD charts are unclamped: every ISD left label sits at its point height ({len(ISD_PATHS)} ISD pages): {bad_isd[:3]}")
 ok(inspect.signature(spm.isd_trend_svg).parameters["label_floor"].default is None and
    spm.isd_trend_svg("x", {2021: {"rate": "0.1", "preliminary": ""}, 2022: {"rate": "0.2", "preliminary": ""}}, Decimal("1.75"))
    == spm.isd_trend_svg("x", {2021: {"rate": "0.1", "preliminary": ""}, 2022: {"rate": "0.2", "preliminary": ""}}, Decimal("1.75"), label_floor=None)
-   and 'y="102"' in spm.isd_trend_svg("x", {2021: {"rate": "0.1", "preliminary": ""}, 2022: {"rate": "0.2", "preliminary": ""}}, Decimal("1.75"), label_floor=16),
-   "ANN2 isd_trend_svg's label_floor defaults to None (no clamp); ISD calls do not pass it")
+   and 'y="102"' in spm.isd_trend_svg("x", {2021: {"rate": "0.1", "preliminary": ""}, 2022: {"rate": "0.2", "preliminary": ""}}, Decimal("1.75"), label_floor=16)
+   and 'y="98"' in spm.isd_trend_svg("x", {2021: {"rate": "0.1", "preliminary": ""}, 2022: {"rate": "0.2", "preliminary": ""}}, Decimal("1.75"), label_floor=20),
+   "ANN2 isd_trend_svg's label_floor defaults to None (no clamp); a floor of 16 draws at y=102 and a floor of 20 at y=98")
 ok(" label_floor" not in re.search(r"def tx_isd_by_county.*?(?=\ndef )", SRC["statepages.py"], re.S).group(0) and
    "label_floor=SP_LABEL_FLOOR" in SRC["statepages.py"] and SRC["statepages.py"].count("label_floor=") == 2, "ANN2 only the special-district branch passes label_floor")
 GOLD = "tests/fixtures/special_trend"
@@ -467,7 +468,7 @@ first_of = {}
 for i, (gid, dc, summ) in enumerate(grp): first_of.setdefault(html.unescape(summ)[0], i)
 ok(all((gid != "") == (first_of[html.unescape(summ)[0]] == i) and (not gid or gid == f" id=c-{html.unescape(summ)[0]}") for i, (gid, dc, summ) in enumerate(grp))
    and hubh.count(" id=c-") == len(LETTERS) and all(f"<details class=cgroup id=c-{l} " in hubh for l in LETTERS), "ANN3 each #c-X id is on the first county <details> for that letter and nowhere else; no JS needed for the jump")
-ok(all(dc == html.unescape(summ).rsplit(" (", 1)[0].lower() for _, dc, summ in grp) and 'data-g=' not in hubh and "data-s=isd-groups" in hubh and spm.SP_FILTER_JS in hubh,
+ok(all(dc == html.unescape(summ).rsplit("\u00a0(", 1)[0].lower() for _, dc, summ in grp) and 'data-g=' not in hubh and "data-s=isd-groups" in hubh and spm.SP_FILTER_JS in hubh,
    "ANN3 the specials hub filter input uses data-s (not data-g) with its own script; each group carries the lower-cased county name")
 hh = main_of(hubh)
 order = [hh.find(PRELIM), hh.find("<p class=lead>"), hh.find(UNIT), hh.find(C["hub_more"].format(n=NU)), hh.find("<div class=filter>"), hh.find("<nav class=az"), hh.find("<div id=isd-groups>"), hh.find("<h2>Source files</h2>"), hh.find(COVER)]
@@ -479,7 +480,7 @@ ok(len(hub_li) == N and all(html.unescape(q) == html.unescape(nm).lower() + " " 
                             and html.unescape(nm) == LATEST[by_path[hr]]["name"] for q, hr, nm in hub_li),
    f"ANN3 every hub <li> ({len(hub_li)}) has data-q = lower-cased name + ' ' + type_label verbatim")
 # natural order inside every hub group, and the named examples
-hub_groups = {html.unescape(m[0]).rsplit(" (", 1)[0]: re.findall(r"<li data-q='[^']*'><a href='([^']+)'>", m[1]) for m in re.findall(r"<summary>([^<]*)</summary><ul class=counties>(.*?)</ul>", hubh)}
+hub_groups = {html.unescape(m[0]).rsplit("\u00a0(", 1)[0]: re.findall(r"<li data-q='[^']*'><a href='([^']+)'>", m[1]) for m in re.findall(r"<summary>([^<]*)</summary><ul class=counties>(.*?)</ul>", hubh)}
 ok(all(hub_groups[c] == [f"/{PATH[b]}" for b in sorted(HOME[c], key=lambda b: natkey(LATEST[b]["name"], b))] for c in HOME), "ANN3 names inside every hub group are in natural order (text casefolded, digit runs as integers, body_id last)")
 hn = lambda c: [LATEST[by_path[u]]["name"] for u in hub_groups[c]]
 hh_ = hn("Harris County"); mm_ = hn("Montgomery County")
@@ -492,7 +493,7 @@ ok(any(mm_[i:i + 5] == want_m for i in range(len(mm_))), "ANN3 Montgomery: East 
 def sp_filter(q):
     q = q.lower().strip(); shown = {}
     for gid_, dc, summ in grp:
-        c = html.unescape(summ).rsplit(" (", 1)[0]
+        c = html.unescape(summ).rsplit("\u00a0(", 1)[0]
         lis = [by_path[u] for u in hub_groups[c]]
         hit = lis if (not q or dc.find(q) >= 0) else [b for b in lis if q in (LATEST[b]["name"].lower() + " " + TYPE[b]).lower()]
         if hit: shown[c] = hit
@@ -525,7 +526,7 @@ console.log(JSON.stringify(out));"""
     def py_expect(q):
         shown = sp_filter(q); counts = []
         for gid_, dc, summ in grp:
-            c = html.unescape(summ).rsplit(" (", 1)[0]
+            c = html.unescape(summ).rsplit("\u00a0(", 1)[0]
             counts.append([bool(q.strip()), len(shown[c])] if c in shown else None)
         return counts
     ok(out and all(out[q] == py_expect(q) for q in spec["queries"]), f"ANN3 the hub's own script behaves as the filter rule says for {len(spec['queries'])} queries (run in node on a minimal DOM stub): {res.stderr[-200:]}")
@@ -533,6 +534,10 @@ else: print("SKIP ANN3 hub script run (node not installed)")
 ok('data-g=' in rd("docs/tx/school-districts/index.html") and "data-s=" not in rd("docs/tx/school-districts/index.html") and "nav class=az" not in rd("docs/tx/school-districts/index.html"), "ANN3 the ISD hub keeps its per-group filter (data-g) and has no A-Z row")
 ok(all(spm.FILTER_JS in rd(p) for p in (HUB, "docs/tx/school-districts/index.html", "docs/tx/harris-county/index.html")), "ANN3 the shared FILTER_JS is still on every page (unchanged); the specials hub adds its own script")
 css = rd("docs/style.css")
+ok("\u00a0({n})" in C["hub_group"] and "\u00a0({n})" in C["sp_group"] and " (" not in C["hub_group"]+C["sp_group"],
+   "ANN the count in hub and type-group summaries is joined with a non-breaking space")
+ok("@media(max-width:22.5rem){.tx-rates{font-size:.75rem}}" in css and len(css.encode()) < 7000,
+   f"ANN the 304-px multi-name table rule is in style.css and the file stays under the 7,000-byte cap ({len(css.encode())} bytes)")
 ok("nav.az{display:flex;flex-wrap:wrap;gap:0 .25rem;margin:0 0 var(--s1)} nav.az a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}" in css
    and "ul.splist{columns:16rem;column-gap:var(--s2);margin:0 0 var(--s1)} ul.splist li{break-inside:avoid}" in css and "#sp-groups>details.cgroup>summary{" in css and "font:600 var(--fs0)/1.25" in css.split("#sp-groups>details.cgroup>summary{")[1].split("}")[0]
    and css.count("#sp-groups>details.cgroup") >= 6, "ANN3/4 style.css (from site_chrome.py) carries the exact A-Z and ul.splist rules and the #sp-groups rules with the summary at var(--fs0)")
@@ -558,7 +563,7 @@ for c in COUNTIES:
         m = re.search(r"<div id=sp-groups>(.*?)</div>", sec, re.S)
         dets = re.findall(r'<details class=cgroup><summary>([^<]*)</summary><ul class="isds splist">(.*?)</ul></details>', m.group(1)) if m else []
         good = (bool(m) and sec.count("<details") == len(dets) == len(by_t) and "open" not in re.sub(r"<li>.*?</li>", "", m.group(1)) and "<ul" not in sec.replace(m.group(0), "")
-                and [html.unescape(s) for s, _ in dets] == [f"{t} ({len(by_t[t])})" for t in sorted(by_t)]
+                and [html.unescape(s) for s, _ in dets] == [f"{t}\u00a0({len(by_t[t])})" for t in sorted(by_t)]
                 and all(re.findall(r"<li><a href='([^']+)'>", ul) == nat(by_t[t]) for (s, ul), t in zip(dets, sorted(by_t))))
         if LEFT.get(c): more_txt = html.escape(C["county_more"].format(county=c, n=LEFT[c])); good = good and more_txt in sec and sec.index(more_txt) > sec.index("</details></div>")
     if (c in GROUPED) != ("sp-groups" in sec) or not good: bad4.append((c, n))

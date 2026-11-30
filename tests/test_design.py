@@ -24,7 +24,7 @@ for needle in ("overflow-wrap:anywhere", ".tablewrap{overflow-x:auto", ":focus-v
 # OM-FL-COVERAGE-001 by-eye r1 (Ann, fixes 1 and 4) adds one more allowed nowrap rule (FL hub county cells, FL county-page Rate cells)
 # and its overflow-wrap override; the cap is raised from 5800 to 5900 bytes for those 121 bytes only. By-eye r2 R1 narrows that rule to the
 # hub county cells (county-page rate cells hold a bare number now) and stays under the same 5900-byte cap.
-# OM-SITE-TX-SPECIAL-001 (Ann decisions 2 and 3) adds the hub A-Z row, ul.splist and the #sp-groups rules (about 1 KB, TX_SPECIAL_CSS); the cap is raised from 5900 to 7000 bytes for those rules.
+# OM-SITE-TX-SPECIAL-001 (Ann decisions 2 and 3) adds the hub A-Z row, ul.splist and the #sp-groups rules (about 1 KB, TX_SPECIAL_CSS); the cap is raised from 5900 to 7000 bytes for those rules. The 304-px .tx-rates font rule (54 bytes) also sits under that cap.
 SD_NOWRAP = "table.sd-rates td.num,table.sd-rates td.src{white-space:nowrap}"
 TX_NOWRAP = "table.tx-rates td.num{white-space:nowrap}"
 FL_NOWRAP = "#fl-coverage .hub-county,.nw{white-space:nowrap}"

@@ -76,5 +76,5 @@ ul.splist{columns:16rem;column-gap:var(--s2);margin:0 0 var(--s1)} ul.splist li{
 #sp-groups>details.cgroup[open]>summary::before{transform:rotate(45deg)}
 #sp-groups>details.cgroup>summary:focus-visible{outline:3px solid var(--link);outline-offset:2px}
 #sp-groups>details.cgroup>ul.splist{margin:0 0 var(--s1)}
-table.tx-rates td.num{white-space:nowrap}@media (max-width:40rem){table.tx-rates th,table.tx-rates td,.sd-body,.sd-body~td{padding:.5rem .35rem}}
+table.tx-rates td.num{white-space:nowrap}@media (max-width:40rem){table.tx-rates th,table.tx-rates td,.sd-body,.sd-body~td{padding:.5rem .35rem}}@media(max-width:22.5rem){.tx-rates{font-size:.75rem}}
 #fl-coverage .hub-county,.nw{white-space:nowrap}#fl-coverage td a,.sd-body a{overflow-wrap:normal}
