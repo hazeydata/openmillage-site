@@ -235,7 +235,7 @@ want_urls = ["https://openmillage.com/tx/property-tax-rates/"] + [f"https://open
 ok(sorted(txl) == sorted(want_urls) and len(set(txl)) == len(txl) == 255, "AC21 sitemap lists the hub and all 254 county URLs exactly once, https://openmillage.com")
 canon = {p: re.findall(r"<link rel=canonical href='([^']*)'>", TXT[p]) for p in alltx}
 ok(all(len(v) == 1 and v[0].startswith("https://openmillage.com/tx/") for v in canon.values()) and not any("github.io" in t.split("<body>")[0] for t in TXT.values()), "AC21 each TX page has one canonical on https://openmillage.com (no http:, no github.io)")
-ok(all(k in llms_tx for k in ("2021–2025", "$100 of taxable value", "statutory_per_100", "2025 is preliminary", "Special districts and school districts have their own pages", "/tx/property-tax-rates/", "/tx/<county-slug>/")),
+ok(all(k in llms_tx for k in ("2021–2025", "$100 of taxable value", "statutory_per_100", "2025 is preliminary", "School districts and many special districts have their own pages", "/tx/property-tax-rates/", "/tx/<county-slug>/")),
    "AC22 llms.txt Texas line covers years, unit per $100, statutory basis, preliminary 2025, district note, hub and county URL pattern")
 ok(os.path.exists("docs/tx/index.html") and canon["docs/tx/index.html"] == ["https://openmillage.com/tx/property-tax-rates/"] and
    (lambda t: re.sub(r"<link rel=canonical[^>]*>|<meta property=\"og:url\"[^>]*>", "", t))(TXT["docs/tx/index.html"]) == re.sub(r"<link rel=canonical[^>]*>|<meta property=\"og:url\"[^>]*>", "", hubh) and "https://openmillage.com/tx/" not in txl,

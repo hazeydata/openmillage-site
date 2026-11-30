@@ -255,50 +255,62 @@ TX_ISD_COPY = {
 # strings drop in without structural change. Fixed strings that are NOT here and must not be reworded: TX_PRELIM_P, TX_UNIT_P,
 # "not listed", "not reported" (TX_NOT_LISTED / TX_NOT_REPORTED). {type_label} is the provenance type_label, verbatim.
 TX_SPECIAL_COPY = {
-    "cover_p": ("<p><strong>Special districts: many have their own pages.</strong> These pages show county, city, school-district and special-district rates. "
-                "<a href='{hub}'>Texas special district tax rates</a> links every special district that has a page; the others are in the Texas data files without one.</p>"),
+    "cover_p": ("<p><strong>Special districts: many have their own pages.</strong> MUDs, emergency services districts, hospital districts and other special districts "
+                "set their own tax rate for the property inside them. <a href='{hub}'>Look up a Texas special district’s tax rate</a>; "
+                "the ones we don’t have a page for are counted there too.</p>"),
     "county_h2": "Special districts based in {county}",
-    "county_intro": ("These special districts list {county} as their home county in the Comptroller files, and each has its own page with every year’s rates. "
+    "county_intro": ("Each special district below lists {county} as its home county in the Comptroller files and has its own page with its rates by year. "
+                     "If your home is inside one, its rate is on your tax bill along with your county, school district and any other local rates. "
                      "A district based in another county is listed on that county’s page, even if it also covers part of {county}."),
     "county_none": ("No special district lists this county as its home county in the Comptroller files we use. "
-                    "A district based in another county can still cover part of it; it’s listed on that county’s page."),
-    "county_more": "Special districts based in {county} that are in the data files without a page: {n:,}.",
-    "tx_hub_link": "Texas special district tax rates, one page per district",
-    "tx_hub_tail": " Special districts and school districts have their own pages.",
+                    "A district based in another county can still cover part of it, and it’s listed on that county’s page."),
+    "county_more": "In the data files for {county} but without a page yet: {n:,}. Each is missing a published rate for at least one year.",
+    "never_rated": ("These special districts are in the Comptroller files, but none of their years has a published rate, so they don’t have pages. "
+                    "Absent is not zero."),
+    "scale_t1": ("Chart scale: 0 to {t1} per $100 of taxable value, the same on every special-district page except the {n_t2:,} "
+                 "with a rate above {t1} (0 to {t2})."),
+    "scale_t2": ("Chart scale: 0 to {t2} per $100 of taxable value, because this district\u2019s rate went above {t1}; "
+                 "most special-district pages use 0 to {t1}."),
+    "sp_group": "{type_label} ({n})",
+    "tx_hub_link": "Texas special district tax rates: MUDs, ESDs, hospital districts and more",
+    "tx_hub_tail": " School districts and many special districts have their own pages.",
     "title": "{name} tax rate {years}",
     "title_shared": "{name} ({county}) tax rate {years}",
-    "desc": ("{name}, {county}, Texas: special district M&O, I&S and total tax rates per $100 of taxable value, {years}, "
-             "each linked to the Texas Comptroller. 2025 is preliminary."),
+    "desc": ("{name} tax rate, {years}: M&O, I&S and total rates per $100 of value for this {county}, Texas special district, "
+             "from the Comptroller. 2025 is preliminary."),
     "ds_name": "{name}, {county}, Texas special district tax rates {years}",
-    "intro": ("{name} appears in the Texas Comptroller’s special-district rate files under the type “{type_label}”, with {county} as its home county. "
-              "The Comptroller publishes three rates for it each year: maintenance and operations (M&O); "
-              "interest and sinking (I&S), which pays off bonds; and the total. Texas rates are dollars per $100 of taxable value, not mills."),
+    "intro": ("{name} is a special district based in {county}; the Texas Comptroller lists its type as “{type_label}”. "
+              "If your home is inside it, its rate is on your property tax bill along with your county, school district and any other local rates. "
+              "The rate has two parts and a total: maintenance and operations (M&O), which pays to run the district, and interest and sinking (I&S), which pays off its bonds."),
     "names_note": "The Comptroller’s files print this district under more than one name. Each year shows the name from that year’s file.",
     "table_h2": "Tax rates by year",
     "caption": "{name} tax rates, per $100 of value",
     "cols": ("Year", "Name as printed", "M&O", "I&S", "Total"),
-    "legend": ("Each rate is the Comptroller’s figure as published, linked to that year’s file; hover a rate for the site data file, row and source sha256. "
-               "“not listed” means that year’s file has no row for this district, and “not reported” means the row’s rate is empty. "
-               "Absent is not zero, and we never sum or fill in rates."),
-    "county_link": "All rates in {county}",
+    "legend": ("Each rate is the Comptroller’s figure as published and links to that year’s file; hover a rate for the site data file, row and source sha256. "
+               "“not listed” means that year’s file has no row for this district. “not reported” means the row is there but its rate is empty. "
+               "Absent is not zero, and we never add up or fill in rates."),
+    "county_link": "All tax rates in {county}",
     "hub_link": "All Texas special districts",
     "json_link": "JSON: ",
-    "hub_title": "Texas special district tax rates {years}",
+    "hub_title": "Texas special district and MUD tax rates {years}",
     "hub_h1": "Texas special district tax rates, {years}",
-    "hub_desc": ("Texas special districts in the Comptroller’s {years} special-district files, one page each with its M&O, I&S and total "
-                 "tax rates per $100 of taxable value, each linked to the source. 2025 is preliminary."),
-    "hub_intro": ("{n:,} Texas special districts from the Comptroller’s special-district rate files for {years} have their own page. "
-                  "A page shows the district’s M&O (maintenance and operations), I&S (interest and sinking, for bonds) and total rate for every year. "
-                  "Each district is listed once, under its home county, even if it covers several counties."),
-    "hub_more": "Special districts in the data files without a page: {n:,}.",
+    "hub_desc": ("Look up a Texas MUD, emergency services district, hospital district or other special district: M&O, I&S and total tax rates "
+                 "per $100 of taxable value, {years}, each linked to the Texas Comptroller. 2025 is preliminary."),
+    "hub_intro": ("Find your district below: {n:,} Texas special districts have their own page, each with its M&O, I&S and total rates for {years}. "
+                  "Special districts are local taxing bodies, such as municipal utility districts (MUDs) and emergency services districts (ESDs). "
+                  "If your home is inside one, its rate is on your bill along with your county, school district and any other local rates. "
+                  "Each district is listed once, under its home county, even if it covers more than one county."),
+    "hub_more": ("Special districts in the data files without a page yet: {n:,}. Each is missing a published rate for at least one year, "
+                 "so it’s counted here rather than listed."),
     "hub_filter": "Find a district or county",
     "hub_group": "{county} ({n})",
     "hub_sources_h2": "Source files",
     "hub_source_item": "{year}: Texas Comptroller special district rates and levies",
     "llms_line": ("- Texas special district pages, {years}: hub {hub}; one page per special district at {base}/tx/<county-slug>/<special-district-slug>/ under its home county "
                   "(the county field of the district's latest year), with the M&O, I&S and total rates per $100 of taxable value exactly as published by the Texas Comptroller "
-                  "(2025 is preliminary) and index.json beside each page holding exactly that page's rows. A year marked not listed has no row in that year's file; "
-                  "absent is not zero, never read it as a 0 rate. Rates are never summed. A special district with no published rate in any year has no page.\n"),
+                  "(2025 is preliminary) and index.json beside each page holding exactly that page's rows. A year marked not listed has no row in that year's file, "
+                  "and not reported means the row's rate is empty; absent is not zero, never read it as a 0 rate. Rates are never summed. "
+                  "Not every special district has a page yet: the hub counts the ones without one, and a district with no published rate in any year has no page.\n"),
     "claim_went": "{name}’s total tax rate went from {a} per $100 of taxable value in {y0} to {b} in {y1}{p}.",
     "claim_same": "{name}’s total tax rate was {a} per $100 of taxable value in both {y0} and {y1}{p}.",
     "claim_one": "{name}’s total tax rate was {a} per $100 of taxable value in {y0}{p}.",
@@ -543,6 +555,17 @@ def tx_check_pages(isds, specials, page_ids):
             if t in titles: raise sources.DataError(f"duplicate page title {t!r} ({titles[t]}, {bid})")
             titles[t] = bid
 
+def natural_key(name, bid):
+    """Sort key for special-district names: text and digit runs, text casefolded, digit runs as integers (MUD #25 before #26), body_id last."""
+    parts = re.split(r"([0-9]+)", name)   # even index text, odd index digits: lists compare like with like
+    return ([int(p) if i % 2 else p.casefold() for i, p in enumerate(parts)], bid)
+
+def tx_special_by_county(specials):
+    """{home county: [(body_id, body)] in natural name order}; ISDs keep tx_isd_by_county's plain order."""
+    g = {}
+    for bid, b in specials.items(): g.setdefault(b["county"], []).append((bid, b))
+    return {c: sorted(v, key=lambda x: natural_key(x[1]["name"], x[0])) for c, v in g.items()}
+
 def tx_isd_by_county(isds):
     """{home county: [(body_id, body)] sorted by (name, body_id)}."""
     g = {}
@@ -582,10 +605,28 @@ ISD_STYLE, ISD_DISPLAY = sc.ISD_STYLE, sc.ISD_DISPLAY   # the reference STYLE an
 class ChartError(ValueError):
     """Two touching missing-year runs of different status (notes would collide): the build fails and a person decides."""
 
+def ceil25(m): return (Decimal(m) / Decimal("0.25")).to_integral_value(ROUND_CEILING) * Decimal("0.25")
+
 def ceiling(totals):
     """Shared y ceiling for every ISD page: smallest multiple of 0.25 >= the largest ISD total in the pinned files."""
-    m = max(Decimal(t) for t in totals if t)
-    return (m / Decimal("0.25")).to_integral_value(ROUND_CEILING) * Decimal("0.25")
+    return ceil25(max(Decimal(t) for t in totals if t))
+
+SP_LABEL_FLOOR = 16      # special-district charts: the left end label's centre stays this many viewBox units above the zero rule (13-unit font)
+SP_GROUP_OVER = 40       # a county with more built special pages than this groups them by type_label
+
+def _sp_totals(b):
+    """Every non-empty total rate of one body, as the chart draws it (sc.rate_text)."""
+    return [Decimal(sc.rate_text(yr["total"]["rate"])) for yr in b["by_year"].values() if "total" in yr and yr["total"]["rate"]]
+
+def special_ceilings(specials):
+    """(tier 1, tier 2) y ceilings for the special-district charts, from the pinned files: tier 1 = ceil25 of the nearest-rank 99th percentile
+    of every non-empty special total across all special bodies (built or not); tier 2 = ceil25 of the largest."""
+    v = sorted(t for b in specials.values() for t in _sp_totals(b))
+    return ceil25(v[-(-99 * len(v) // 100) - 1]), ceil25(v[-1])
+
+def page_ceiling(b, t1, t2):
+    """A page uses tier 2 when any of its totals is above tier 1, else tier 1."""
+    return t2 if any(t > t1 for t in _sp_totals(b)) else t1
 
 def series(by_year):
     """by_year: {year: {"rate": str, "preliminary": "true"/"false"/""}} for years that have a total row.
@@ -631,9 +672,10 @@ def isd_claim(name, by_year, C=TX_ISD_COPY):
 def _isd_y(v, ceil): return ISD_Y_BASE - (Decimal(v) / ceil) * (ISD_Y_BASE - ISD_Y_TOP)
 def _isd_f(v): return format(Decimal(v).quantize(Decimal("0.01")), "f").rstrip("0").rstrip(".")
 
-def isd_trend_svg(name, by_year, ceil, standalone=False, C=TX_ISD_COPY):
+def isd_trend_svg(name, by_year, ceil, standalone=False, C=TX_ISD_COPY, label_floor=None):
     """One inline <svg class=isd-t> ("" when no year has a rate). standalone=True adds xmlns, width/height and the <style> block
-    (the reference files); the site calls it with standalone=False and carries ISD_STYLE + ISD_DISPLAY once in style.css."""
+    (the reference files); the site calls it with standalone=False and carries ISD_STYLE + ISD_DISPLAY once in style.css.
+    label_floor (special districts only): the left end label is drawn no lower than ISD_Y_BASE - label_floor; its point keeps its true height."""
     s = series(by_year)
     claim = isd_claim(name, by_year, C)
     if claim is None: return ""
@@ -649,7 +691,8 @@ def isd_trend_svg(name, by_year, ceil, standalone=False, C=TX_ISD_COPY):
     def lab(p, side):   # end labels at the outer ends: first on the left, last on the right; a lone point goes left unless it is 2025
         y, _, v, _ = p
         x = X[y] - ISD_LABEL_GAP if side == "l" else X[y] + ISD_LABEL_GAP
-        return f'<text class="v" x="{x}" y="{F(_isd_y(v, ceil))}" dy=".35em" text-anchor="{"end" if side == "l" else "start"}">{E(v)}</text>'
+        ly = _isd_y(v, ceil) if side == "r" or label_floor is None else min(_isd_y(v, ceil), ISD_Y_BASE - label_floor)
+        return f'<text class="v" x="{x}" y="{F(ly)}" dy=".35em" text-anchor="{"end" if side == "l" else "start"}">{E(v)}</text>'
     if len(pts) == 1: o.append(lab(pts[0], "r" if pts[0][0] == 2025 else "l"))
     else: o += [lab(pts[0], "l"), lab(pts[-1], "r")]
     for y in ISD_YEARS: o.append(f'<text class="m" x="{X[y]}" y="{ISD_YEAR_Y}" text-anchor="middle">{y}</text>')
@@ -671,11 +714,20 @@ def isd_ceiling(isds):
     """The shared ceiling, from every ISD total in tx_isds() output."""
     return ceiling([yr["total"]["rate"] for b in isds.values() for yr in b["by_year"].values() if "total" in yr])
 
-def tx_body_pages(bodies, ids, C, hub_path, upd, ceil, prov_keys=TX_ISD_PROV_KEYS, more=0):
-    """One page + index.json per body_id in ids (bodies is the whole family: shared names are counted over all of it) and the hub."""
+# Specials hub filter (a separate script and input attribute, data-s; FILTER_JS above is unchanged): a group whose county name matches shows all
+# its names, otherwise only the <li> whose data-q (name + type label) matches; a group with no match hides; matched groups open.
+SP_FILTER_JS = ("<script>document.querySelectorAll('.filter input[data-s]').forEach(function(i){var g=document.getElementById(i.dataset.s);"
+                "i.oninput=function(){var q=i.value.toLowerCase().trim();[].forEach.call(g.children,function(d){var c=!q||d.dataset.c.indexOf(q)>=0,n=0;"
+                "[].forEach.call(d.querySelectorAll('li'),function(l){var m=c||l.dataset.q.toLowerCase().indexOf(q)>=0;l.hidden=!m;if(m)n++});"
+                "d.hidden=!n;d.open=!!q&&n>0})}})</script>")
+
+def tx_body_pages(bodies, ids, C, hub_path, upd, ceil, prov_keys=TX_ISD_PROV_KEYS, more=0, tiers=None):
+    """One page + index.json per body_id in ids (bodies is the whole family: shared names are counted over all of it) and the hub.
+    tiers=(t1, t2) is the special-district family: two-tier chart ceiling (ceil is unused), left-label floor, scale caption, A-Z hub with a per-name filter."""
     shared = tx_shared_names(bodies)
     hub_url = f"{BASE}/{hub_path}/"
     built = {bid: bodies[bid] for bid in ids}
+    n_t2 = 0 if tiers is None else sum(page_ceiling(b, *tiers) == tiers[1] for b in built.values())
     urls = []
     for bid in sorted(built, key=lambda x: built[x]["path"]):
         b = built[bid]; name, county = b["name"], b["county"]
@@ -694,7 +746,11 @@ def tx_body_pages(bodies, ids, C, hub_path, upd, ceil, prov_keys=TX_ISD_PROV_KEY
         with open(f"{d}/index.json", "w", encoding="utf-8") as f: json.dump(jr, f, indent=1, ensure_ascii=False); f.write("\n")
         rel = b["path"][:-10]
         cr = isd_chart_rows(b); claim = isd_claim(name, cr, C)
-        chart = "" if claim is None else f"<h3>{E(claim)}</h3>" + isd_trend_svg(name, cr, ceil, C=C)
+        if tiers is None: chart = "" if claim is None else f"<h3>{E(claim)}</h3>" + isd_trend_svg(name, cr, ceil, C=C)
+        else:
+            pc = page_ceiling(b, *tiers)
+            scale = C["scale_t1" if pc == tiers[0] else "scale_t2"].format(t1=_isd_f(tiers[0]), t2=_isd_f(tiers[1]), n_t2=n_t2)
+            chart = "" if claim is None else (f"<h3>{E(claim)}</h3>" + isd_trend_svg(name, cr, pc, C=C, label_floor=SP_LABEL_FLOOR) + f"<p class=muted>{E(scale)}</p>")
         inner = (TX_PRELIM_P + f"<p class=lead>{E(C['intro'].format(name=name, county=county, type_label=b.get('type_label', '')))}</p>" + TX_UNIT_P
                  + f"<h2>{E(C['table_h2'])}</h2>" + (f"<p>{E(C['names_note'])}</p>" if multi else "") + chart + tbl
                  + f"<p class=muted>{E(C['legend'])}</p>" + TX_COVER_P
@@ -711,11 +767,18 @@ def tx_body_pages(bodies, ids, C, hub_path, upd, ceil, prov_keys=TX_ISD_PROV_KEY
         urls.append(doc(b["path"], title, C["desc"].format(name=name, county=county, years=TX_YEARS_TXT), inner,
                         [("Texas", f"{PATH}/{TX_SLUG}/"), (county, f"{PATH}/tx/{slug(county)}/"), (name, None)], upd, h1=name, jsonld=ds))
     # hub: every built page, grouped by home county (county order, then name); no rates, no ranking
-    groups = []
-    for county, bs in sorted(tx_isd_by_county(built).items()):
-        q = " ".join([county.lower()] + [b["name"].lower() for _, b in bs])
-        groups.append(f"<details class=cgroup data-q='{E(q)}'><summary>{E(C['hub_group'].format(county=county, n=len(bs)))}</summary><ul class=counties>"
-                      + "".join(f"<li><a href='{isd_href(b)}'>{E(b['name'])}</a></li>" for _, b in bs) + "</ul></details>")
+    groups, letters = [], []
+    for county, bs in sorted((tx_isd_by_county(built) if tiers is None else tx_special_by_county(built)).items()):
+        summ = f"<summary>{E(C['hub_group'].format(county=county, n=len(bs)))}</summary><ul class=counties>"
+        if tiers is None:
+            q = " ".join([county.lower()] + [b["name"].lower() for _, b in bs])
+            groups.append(f"<details class=cgroup data-q='{E(q)}'>{summ}" + "".join(f"<li><a href='{isd_href(b)}'>{E(b['name'])}</a></li>" for _, b in bs) + "</ul></details>")
+            continue
+        first = county[0].upper()   # the A-Z jump target is the first county <details> of each letter
+        gid = ""
+        if first not in letters: letters.append(first); gid = f" id=c-{first}"
+        groups.append(f"<details class=cgroup{gid} data-c='{E(county.lower())}'>{summ}"
+                      + "".join(f"<li data-q='{E(b['name'].lower() + ' ' + b['type_label'])}'><a href='{isd_href(b)}'>{E(b['name'])}</a></li>" for _, b in bs) + "</ul></details>")
     srcs = {}
     for b in built.values():
         for y, yr in b["by_year"].items():
@@ -724,10 +787,11 @@ def tx_body_pages(bodies, ids, C, hub_path, upd, ceil, prov_keys=TX_ISD_PROV_KEY
     hub_h1 = C["hub_h1"].format(years=TX_YEARS_TXT)
     inner = (TX_PRELIM_P + f"<p class=lead>{E(C['hub_intro'].format(n=len(built), years=TX_YEARS_TXT))}</p>" + TX_UNIT_P
              + (f"<p>{E(C['hub_more'].format(n=more))}</p>" if more else "")
-             + f"<div class=filter><label for=f-isd>{E(C['hub_filter'])}</label><input id=f-isd data-g=isd-groups></div>"
+             + f"<div class=filter><label for=f-isd>{E(C['hub_filter'])}</label><input id=f-isd data-{'g' if tiers is None else 's'}=isd-groups></div>"
+             + ("" if tiers is None else '<nav class=az aria-label="Counties by first letter">' + "".join(f"<a href='#c-{l}'>{l}</a>" for l in letters) + "</nav>")
              + "<div id=isd-groups>" + "".join(groups) + "</div>"
              + f"<h2>{E(C['hub_sources_h2'])}</h2><ul>{src_li}</ul>" + TX_COVER_P
-             + f"<p><a href='{PATH}/{TX_SLUG}/'>All Texas counties</a></p>")
+             + f"<p><a href='{PATH}/{TX_SLUG}/'>All Texas counties</a></p>" + ("" if tiers is None else SP_FILTER_JS))
     ds = {"@context": "https://schema.org", "@type": "Dataset", "name": hub_h1, "description": C["hub_desc"].format(years=TX_YEARS_TXT) + " Absent is not zero.",
           "license": "https://creativecommons.org/licenses/by/4.0/", "temporalCoverage": f"{YEARS[0]}/{YEARS[-1]}", "url": hub_url,
           "creator": {"@type": "Organization", "name": "Hazey Data"}, "isBasedOn": sorted({u for _, u in srcs})}
@@ -747,18 +811,23 @@ def tx_county_specials(c, built, left):
     h = f"<h2 id=special-districts>{E(C['county_h2'].format(county=c))}</h2>"
     more = f"<p>{E(C['county_more'].format(county=c, n=n))}</p>" if n else ""
     if not bs: return h + (more or f"<p>{E(C['county_none'])}</p>")
-    return (h + f"<p>{E(C['county_intro'].format(county=c))}</p><ul class=isds>"
-            + "".join(f"<li><a href='{isd_href(b)}'>{E(b['name'])}</a></li>" for _, b in bs) + "</ul>" + more)
+    ul = lambda xs: '<ul class="isds splist">' + "".join(f"<li><a href='{isd_href(b)}'>{E(b['name'])}</a></li>" for _, b in xs) + "</ul>"
+    if len(bs) <= SP_GROUP_OVER: lst = ul(bs)   # one open list in natural order
+    else:                                       # closed <details> per type_label, alphabetical by the verbatim label, natural order inside
+        g = {}
+        for x in bs: g.setdefault(x[1]["type_label"], []).append(x)
+        lst = "<div id=sp-groups>" + "".join(f"<details class=cgroup><summary>{E(C['sp_group'].format(type_label=t, n=len(g[t])))}</summary>{ul(g[t])}</details>" for t in sorted(g)) + "</div>"
+    return h + f"<p>{E(C['county_intro'].format(county=c))}</p>" + lst + more
 
 def tx_special_lists(specials, ids):
     """(built special districts by home county, count of each county's special districts without a page)."""
     left = {}
     for bid, b in specials.items():
         if bid not in ids: left[b["county"]] = left.get(b["county"], 0) + 1
-    return tx_isd_by_county({bid: specials[bid] for bid in ids}), left
+    return tx_special_by_county({bid: specials[bid] for bid in ids}), left
 
 TX_LLMS = ("- Texas county and city total property tax rates, 2021\u20132025, dollars per $100 of taxable value (statutory_per_100), every rate linked to the Texas Comptroller. "
-           "2025 is preliminary (Comptroller Working version). Special districts and school districts have their own pages (Texas school district and special district lines below). "
+           "2025 is preliminary (Comptroller Working version). School districts and many special districts have their own pages (see the school district and special district lines below). "
            "Hub: {hub} \u2014 one page per county: {base}/tx/<county-slug>/ (for example {base}/tx/anderson-county/).\n")
 
 def tx_copy_charts():
@@ -819,7 +888,7 @@ def main():
     if miss: print(f"statepages: BUILD FAILED, missing {miss}", file=sys.stderr); return 1
     try:  # verify and parse every Texas pin before anything is written
         tx_data = tx_load(); tx_st = tx_stats(tx_data); tx_isd = tx_isds(); isd_ceil = isd_ceiling(tx_isd)
-        tx_sp = tx_specials(); sp_ids = special_page_set(tx_sp); sp_ceil = isd_ceiling(tx_sp); tx_check_pages(tx_isd, tx_sp, sp_ids)
+        tx_sp = tx_specials(); sp_ids = special_page_set(tx_sp); sp_tiers = special_ceilings(tx_sp); tx_check_pages(tx_isd, tx_sp, sp_ids)
         for b in tx_isd.values(): isd_claim(b["name"], isd_chart_rows(b))  # ChartError (touching gap runs) fails the build before any write
         for bid in sp_ids: isd_claim(tx_sp[bid]["name"], isd_chart_rows(tx_sp[bid]), TX_SPECIAL_COPY)
     except (sources.DataError, ChartError) as e: print(f"statepages: BUILD FAILED, {e}", file=sys.stderr); return 1
@@ -833,8 +902,8 @@ def main():
     tx = tx_pages(tx_data, tx_st, tx_alts, tx_isd, *tx_special_lists(tx_sp, sp_ids))
     fam_upd = lambda fam: tx_updated({y: [r for b in fam.values() for r in b['by_year'].get(y, {}).get('rows', [])] for y in YEARS})
     isd = tx_body_pages(tx_isd, tx_isd, TX_ISD_COPY, TX_ISD_HUB, fam_upd(tx_isd), isd_ceil)
-    sp = tx_body_pages(tx_sp, sp_ids, TX_SPECIAL_COPY, TX_SPECIAL_HUB, fam_upd({i: tx_sp[i] for i in sp_ids}), sp_ceil, TX_ISD_PROV_KEYS + ("type_label",),
-                       more=len(tx_sp) - len(sp_ids))
+    sp = tx_body_pages(tx_sp, sp_ids, TX_SPECIAL_COPY, TX_SPECIAL_HUB, fam_upd({i: tx_sp[i] for i in sp_ids}), None, TX_ISD_PROV_KEYS + ("type_label",),
+                       more=len(tx_sp) - len(sp_ids), tiers=sp_tiers)
     sm = f"{OUT}/sitemap.xml"; s = open(sm).read()
     lm = (re.findall(r"<lastmod>([^<]+)</lastmod>", s) or [""])[0]
     add = "".join(f"<url><loc>{u}</loc>" + (f"<lastmod>{lm}</lastmod>" if lm else "") + "</url>" for u in urls + tx + isd + sp if f"<loc>{u}</loc>" not in s)

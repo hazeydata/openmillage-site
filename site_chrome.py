@@ -94,9 +94,22 @@ TX_HUB_CSS = "\n".join([
 # its sha fit at 375 px (the columns' min-content plus 12 px padding came to 342 px in a 335 px wrapper). Selector added to the TX rule
 # to stay under the style.css size cap.
 FL_SD_TIGHT = ".sd-body,.sd-body~td"
+# TX special districts (OM-SITE-TX-SPECIAL-001 Batch A, Ann decisions 2 and 3): the hub's A-Z jump row, the county-page open list (ul.splist) and the
+# closed type groups (#sp-groups, the same rules as #isd-groups with the summary at var(--fs0)).
+TX_SPECIAL_CSS = "\n".join([
+    'nav.az{display:flex;flex-wrap:wrap;gap:0 .25rem;margin:0 0 var(--s1)} nav.az a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}',
+    'ul.splist{columns:16rem;column-gap:var(--s2);margin:0 0 var(--s1)} ul.splist li{break-inside:avoid}',
+    '#sp-groups>details.cgroup{border-bottom:1px solid var(--border);padding:0}',
+    '#sp-groups>details.cgroup>summary{display:flex;align-items:center;gap:.6rem;box-sizing:border-box;min-height:44px;padding:.5rem 0;cursor:pointer;list-style:none;font:600 var(--fs0)/1.25 var(--font-head,inherit)}',
+    '#sp-groups>details.cgroup>summary::-webkit-details-marker{display:none}',
+    '#sp-groups>details.cgroup>summary::before{content:"";flex:none;width:.45em;height:.45em;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}',
+    '#sp-groups>details.cgroup[open]>summary::before{transform:rotate(45deg)}',
+    '#sp-groups>details.cgroup>summary:focus-visible{outline:3px solid var(--link);outline-offset:2px}',
+    '#sp-groups>details.cgroup>ul.splist{margin:0 0 var(--s1)}'
+])
 TX_RATES_NOWRAP = "table.tx-rates td.num{white-space:nowrap}"
 TX_RATES_CSS = TX_RATES_NOWRAP + "@media (max-width:40rem){table.tx-rates th,table.tx-rates td," + FL_SD_TIGHT + "{padding:.5rem .35rem}}"
-CSS += ISD_STYLE + ISD_DISPLAY + "\n" + TX_HUB_CSS + "\n" + TX_RATES_CSS + "\n"
+CSS += ISD_STYLE + ISD_DISPLAY + "\n" + TX_HUB_CSS + "\n" + TX_SPECIAL_CSS + "\n" + TX_RATES_CSS + "\n"
 # FL hub county cells and FL county-page special-district tables (OM-FL-COVERAGE-001 by-eye r1 fixes 1 and 4): county names (not the
 # two-county city rows) never wrap; county and body names never break mid-word (overrides the global a{overflow-wrap:anywhere}).
 # By-eye r2 R1: county-page rate cells now hold the bare number (unit in the "Rate (mills)" header), which has no break opportunity
