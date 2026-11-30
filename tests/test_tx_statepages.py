@@ -48,9 +48,10 @@ CID = {r["county"]: b for b, r in CT[2025].items()}
 hub_p = "docs/tx/property-tax-rates/index.html"
 county_pages = sorted(glob.glob("docs/tx/*-county/index.html"))
 # OM-SITE-SPECIAL-ISD-001: the school-district pages (/tx/<county>/<isd>/) and their hub (/tx/school-districts/) have their own test
-# (tests/test_tx_isd_pages.py: they show M&O / I&S columns by design); the checks here cover the hub, /tx/ and the 254 county pages.
+# (tests/test_tx_isd_pages.py: they show M&O / I&S columns by design), and so do the special-district pages (/tx/<county>/<body>/) and their
+# hub (/tx/special-districts/) (tests/test_tx_special_pages.py); the checks here cover the hub, /tx/ and the 254 county pages.
 alltx_all = sorted(glob.glob("docs/tx/**/*.html", recursive=True))
-ISD_PAGES = set(glob.glob("docs/tx/*/*/index.html")) | {"docs/tx/school-districts/index.html"}
+ISD_PAGES = set(glob.glob("docs/tx/*/*/index.html")) | {"docs/tx/school-districts/index.html", "docs/tx/special-districts/index.html"}
 alltx = [p for p in alltx_all if p not in ISD_PAGES]
 TXT_ALL = {p: rd(p) for p in alltx_all}
 TXT = {p: TXT_ALL[p] for p in alltx}
@@ -197,8 +198,9 @@ ok(all("<p class=\"banner prelim\"><strong>2025 is preliminary</strong> (Texas C
    "AC15 preliminary banner on every TX page, stating a Working or Final label does not clear it")
 fin = [p for p in alltx if re.search(r"\bfinal\b", TXT[p].replace("A Working or Final label on the source does not clear this flag.", ""), re.I)]
 ok(not fin and not any(re.search(r"final", rd(f), re.I) for f in glob.glob("docs/charts/tx-*.json")), f"AC16 no TX page or chart JSON calls a rate final (only the banner's 'Working or Final label' clause); {fin[:2]}")
-ok(all("Special districts: in the data, not on these pages yet." in t and "School districts and special districts" not in t for t in TXT_ALL.values()) and not any("not collected" in prose(p).lower() for p in alltx) and "not collected" not in llms_tx,
-   "AC11/S1/AC20 coverage note says special districts are 'in the data, not on these pages yet' on every TX page; never 'not collected'")
+ok(all("Special districts: many have their own pages." in t and "/tx/special-districts/" in t and "not on these pages yet" not in t and "School districts and special districts" not in t for t in TXT_ALL.values())
+   and not any("not collected" in prose(p).lower() for p in alltx) and "not collected" not in llms_tx and "not listed on these pages yet" not in llms_tx,
+   "AC11/S1/AC20/AC14 (OM-SITE-TX-SPECIAL-001, deliberate update) the cover line on every TX page points at the special-district hub and no longer says special districts are 'not on these pages yet'; never 'not collected'")
 
 # ---------------- T6 YoY ----------------
 moves = [(Decimal(RT(b["rate"])) - Decimal(RT(CT[2021][bid]["rate"])), b["county"], bid) for bid, b in CT[2025].items() if b["rate"] and CT[2021][bid]["rate"]]
@@ -228,12 +230,12 @@ ok(all(a.strip() in hubh.replace("&#x27;", "'") or html.escape(a.strip(), quote=
 
 # ---------------- T7 chrome ----------------
 ok(all(t.count(GOATCOUNTER_TAG) == 1 for t in TXT.values()), f"AC20 GoatCounter tag exactly once on all {len(alltx)} new TX pages")
-locs = re.findall(r"<loc>([^<]+)</loc>", sm); txl = [u for u in locs if "/tx/" in u and u.count("/") == 5 and not u.endswith("/tx/school-districts/")]  # school-district URLs: test_tx_isd_pages.py
+locs = re.findall(r"<loc>([^<]+)</loc>", sm); txl = [u for u in locs if "/tx/" in u and u.count("/") == 5 and not u.endswith(("/tx/school-districts/", "/tx/special-districts/"))]  # school-district URLs: test_tx_isd_pages.py; special-district URLs: test_tx_special_pages.py
 want_urls = ["https://openmillage.com/tx/property-tax-rates/"] + [f"https://openmillage.com/tx/{slug(c)}/" for c in COUNTIES]
 ok(sorted(txl) == sorted(want_urls) and len(set(txl)) == len(txl) == 255, "AC21 sitemap lists the hub and all 254 county URLs exactly once, https://openmillage.com")
 canon = {p: re.findall(r"<link rel=canonical href='([^']*)'>", TXT[p]) for p in alltx}
 ok(all(len(v) == 1 and v[0].startswith("https://openmillage.com/tx/") for v in canon.values()) and not any("github.io" in t.split("<body>")[0] for t in TXT.values()), "AC21 each TX page has one canonical on https://openmillage.com (no http:, no github.io)")
-ok(all(k in llms_tx for k in ("2021–2025", "$100 of taxable value", "statutory_per_100", "2025 is preliminary", "Special-district rates are in the pinned data files but not listed on these pages yet", "/tx/property-tax-rates/", "/tx/<county-slug>/")),
+ok(all(k in llms_tx for k in ("2021–2025", "$100 of taxable value", "statutory_per_100", "2025 is preliminary", "Special districts and school districts have their own pages", "/tx/property-tax-rates/", "/tx/<county-slug>/")),
    "AC22 llms.txt Texas line covers years, unit per $100, statutory basis, preliminary 2025, district note, hub and county URL pattern")
 ok(os.path.exists("docs/tx/index.html") and canon["docs/tx/index.html"] == ["https://openmillage.com/tx/property-tax-rates/"] and
    (lambda t: re.sub(r"<link rel=canonical[^>]*>|<meta property=\"og:url\"[^>]*>", "", t))(TXT["docs/tx/index.html"]) == re.sub(r"<link rel=canonical[^>]*>|<meta property=\"og:url\"[^>]*>", "", hubh) and "https://openmillage.com/tx/" not in txl,

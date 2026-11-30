@@ -25,17 +25,21 @@ SP = {n.targets[0].id: n.value.value for n in ast.parse(rd("statepages.py")).bod
       if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)}
 PRELIM, UNIT = SP["TX_PRELIM_P"], SP["TX_UNIT_P"]
 LOVING_LINE = "No school district lists this county as its home county in the Comptroller files we use."
-COVER = "Special districts: in the data, not on these pages yet."
+COVER = "Special districts: many have their own pages."
+OLD_COVER = "Special districts: in the data, not on these pages yet."
 
 # ---------------- pinned data, read independently of the builder ----------------
 B = {}          # body_id -> {year: {"name", "county", comp: (row, csv row number)}}
 ALLROWS = {}    # body_id -> [(year, row, rownum)] in year order, file order
 PROV = {}
 TX_SPECIAL = set()
+SP_LATEST, SP_RATED = {}, {}   # special-district body_id -> latest (county, name); -> years with a non-empty total
 for y in YEARS:
     PROV[y] = {(p["body_id"], p["levy_component"]): p for p in csvrows(f"data/tx/tx-{y}.provenance.csv")}
     for i, r in enumerate(csvrows(f"data/tx/tx-{y}.csv"), start=2):
-        if r["body_type"] == "special_district": TX_SPECIAL.add(r["body_id"])
+        if r["body_type"] == "special_district":
+            TX_SPECIAL.add(r["body_id"]); SP_LATEST[r["body_id"]] = (r["county"], r["taxing_body"])
+            if r["levy_component"] == "total" and r["rate"]: SP_RATED.setdefault(r["body_id"], set()).add(y)
         if r["body_type"] != "school_district": continue
         yr = B.setdefault(r["body_id"], {}).setdefault(y, {"name": r["taxing_body"], "county": r["county"]})
         yr[r["levy_component"]] = (r, i)
@@ -91,7 +95,8 @@ def main_of(h): return h.split("<main id=main>")[1].split("</main>")[0]
 def prose(h): return html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>", " ", h, flags=re.S)))
 
 # ---------------- AC12: one page per body, paths unique ----------------
-pages = sorted(glob.glob("docs/tx/*/*/index.html"))
+SP_PATHS = {f"docs/tx/{slug(c)}/{slug(n)}/index.html" for c, n in SP_LATEST.values()}   # special-district pages have their own test (tests/test_tx_special_pages.py)
+pages = sorted(p for p in glob.glob("docs/tx/*/*/index.html") if p not in SP_PATHS)
 want_pages = sorted(f"docs/{p}index.html" for p in PATH.values())
 ok(len(set(PATH.values())) == N, f"AC12 computed page paths are unique ({len(set(PATH.values()))} paths for {N} bodies)")
 ok(pages == want_pages and len(pages) == N, f"AC12 exactly one page per school-district body_id in the 2021-2025 union: {len(pages)} pages, computed {N}; "
@@ -172,7 +177,7 @@ ok("/tx/" not in rd("docs/index.html"), "AC18 the home page does not link Texas,
 bad19, nlist = [], 0
 for c in COUNTIES:
     h = rd(f"docs/tx/{slug(c)}/index.html")
-    sec = re.search(r"<h2 id=school-districts>(.*?)</h2>(.*?)(?=<p><strong>Special districts)", h, re.S)
+    sec = re.search(r"<h2 id=school-districts>(.*?)</h2>(.*?)(?=<h2 id=special-districts>)", h, re.S)
     want = [f"/{PATH[b]}" for b in sorted(HOME.get(c, []), key=lambda b: (LATEST[b]["name"], b))]
     got = re.findall(r"<li><a href='([^']+)'>", sec.group(2)) if sec else None
     if got != want or (not want and LOVING_LINE not in sec.group(2)): bad19.append(c)
@@ -182,20 +187,21 @@ lov = rd("docs/tx/loving-county/index.html")
 ok("Loving County" not in HOME and LOVING_LINE in lov and not re.search(r"\b0 (school )?districts?\b", prose(lov)), "AC19 Loving County shows the no-home-ISD line, never a 0")
 seen = {}
 for c in COUNTIES:
-    for u in re.findall(r"<li><a href='(/tx/[a-z0-9-]+-county/[a-z0-9-]+/)'>", rd(f"docs/tx/{slug(c)}/index.html")): seen[u] = seen.get(u, 0) + 1
+    for u in re.findall(r"<li><a href='(/tx/[a-z0-9-]+-county/[a-z0-9-]+/)'>", rd(f"docs/tx/{slug(c)}/index.html").split("<h2 id=special-districts>")[0]): seen[u] = seen.get(u, 0) + 1
 ok(len(seen) == N and set(seen.values()) == {1}, "AC19/OQ-5 each ISD appears on exactly one county page (its home county)")
 
-# ---------------- AC20/21: cover line, no TX specials ----------------
+# ---------------- AC20/21: cover line, no unbuilt TX specials ----------------
 txall = sorted(glob.glob("docs/tx/**/*.html", recursive=True))
 TXH = {p: rd(p) for p in txall}
-ok(all(COVER in t and "School districts and special districts" not in t for t in TXH.values()), f"AC20 all {len(txall)} TX pages carry the new cover line ('{COVER}') and not the old school-district wording")
+ok(all(COVER in t and OLD_COVER not in t and "not on these pages yet" not in t and "School districts and special districts" not in t for t in TXH.values()), f"AC20 all {len(txall)} TX pages carry the new cover line ('{COVER}') and neither the old special-district line nor the old school-district wording")
 ok(not any(re.search(r"special_district|Capital Creek|school_district", t) for t in TXH.values()), "AC20 no TX page mentions special_district, Capital Creek or the raw token school_district")
 docs_files = [p for p in glob.glob("docs/**/*", recursive=True) if os.path.isfile(p) and not p.endswith((".png", ".woff2", ".woff", ".ico"))]
 hit21 = [p for p in docs_files if re.search(r"tx-204-202-04|Capital Creek", open(p, encoding="utf-8", errors="replace").read())]
 ok(not hit21, f"AC21 tx-204-202-04 and 'Capital Creek' appear nowhere in docs/ ({len(docs_files)} files): {hit21[:3]}")
 ids = set()
 for p in docs_files: ids |= set(re.findall(r"tx-\d{3}-\d{3}-\d{2}", open(p, encoding="utf-8", errors="replace").read()))
-ok(TX_SPECIAL and not (ids & TX_SPECIAL), f"AC21 no TX special-district body_id ({len(TX_SPECIAL)} in the data) appears in docs/")
+NOT5 = {b for b in TX_SPECIAL if len(SP_RATED.get(b, ())) != len(YEARS)}   # no page in batch A; the built ones are covered by tests/test_tx_special_pages.py
+ok(NOT5 and not (ids & NOT5), f"AC21 no TX special-district body_id without a page ({len(NOT5)} of {len(TX_SPECIAL)} in the data) appears in docs/")
 
 # ---------------- AC22-26: discovery ----------------
 sm = rd("docs/sitemap.xml"); locs = re.findall(r"<loc>([^<]+)</loc>", sm)
