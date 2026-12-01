@@ -668,8 +668,10 @@ ok(all(spm.FILTER_JS in rd(p) for p in (HUB, "docs/tx/school-districts/index.htm
 css = rd("docs/style.css")
 ok("\u00a0({n})" in C["hub_group"] and "\u00a0({n})" in C["sp_group"] and " (" not in C["hub_group"]+C["sp_group"],
    "ANN the count in hub and type-group summaries is joined with a non-breaking space")
-ok("@media(max-width:22.5rem){.tx-rates{font-size:.75rem}}" in css and len(css.encode()) < 7000,
-   f"ANN the 304-px multi-name table rule is in style.css and the file stays under the 7,000-byte cap ({len(css.encode())} bytes)")
+ok("@media(max-width:25rem){.tx-rates{font-size:.75rem}}" in css and "table.tx-rates{width:100%;table-layout:fixed}" in css
+   and "table.tx-rates td.num:not(:has(a)){white-space:normal}" in css and "table.tx-rates td.num{white-space:nowrap}" in css
+   and len(css.encode()) < 7100,
+   f"ANN the .tx-rates 0.75rem rule covers 304/375/390 (25rem=400px), tables are width 100%/fixed, empty rate phrases may wrap, numeric cells stay nowrap, and style.css stays under the 7,100-byte cap ({len(css.encode())} bytes)")
 ok("nav.az{display:flex;flex-wrap:wrap;gap:0 .25rem;margin:0 0 var(--s1)} nav.az a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}" in css
    and "ul.splist{columns:16rem;column-gap:var(--s2);margin:0 0 var(--s1)} ul.splist li{break-inside:avoid}" in css and "#sp-groups>details.cgroup>summary{" in css and "font:600 var(--fs0)/1.25" in css.split("#sp-groups>details.cgroup>summary{")[1].split("}")[0]
    and css.count("#sp-groups>details.cgroup") >= 6, "ANN3/4 style.css (from site_chrome.py) carries the exact A-Z and ul.splist rules and the #sp-groups rules with the summary at var(--fs0)")

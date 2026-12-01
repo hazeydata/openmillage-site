@@ -24,11 +24,11 @@ for needle in ("overflow-wrap:anywhere", ".tablewrap{overflow-x:auto", ":focus-v
 # OM-FL-COVERAGE-001 by-eye r1 (Ann, fixes 1 and 4) adds one more allowed nowrap rule (FL hub county cells, FL county-page Rate cells)
 # and its overflow-wrap override; the cap is raised from 5800 to 5900 bytes for those 121 bytes only. By-eye r2 R1 narrows that rule to the
 # hub county cells (county-page rate cells hold a bare number now) and stays under the same 5900-byte cap.
-# OM-SITE-TX-SPECIAL-001 (Ann decisions 2 and 3) adds the hub A-Z row, ul.splist and the #sp-groups rules (about 1 KB, TX_SPECIAL_CSS); the cap is raised from 5900 to 7000 bytes for those rules. The 304-px .tx-rates font rule (54 bytes) also sits under that cap.
+# OM-SITE-TX-SPECIAL-001 (Ann decisions 2 and 3) adds the hub A-Z row, ul.splist and the #sp-groups rules (about 1 KB, TX_SPECIAL_CSS); the cap is raised from 5900 to 7100 bytes for those rules. The .tx-rates font rule (0.75rem at max-width 25rem, so 304/375/390 are covered) also sits under that cap.
 SD_NOWRAP = "table.sd-rates td.num,table.sd-rates td.src{white-space:nowrap}"
 TX_NOWRAP = "table.tx-rates td.num{white-space:nowrap}"
 FL_NOWRAP = "#fl-coverage .hub-county,.nw{white-space:nowrap}"
-ok("nowrap" not in css.replace(SD_NOWRAP, "", 1).replace(TX_NOWRAP, "", 1).replace(FL_NOWRAP, "", 1) and len(css.encode()) < 7000, f"style.css has no nowrap outside the FL body-page rate/source cells, TX rate-table numeric cells and the FL hub county cells, and stays small ({len(css.encode())} bytes)")
+ok("nowrap" not in css.replace(SD_NOWRAP, "", 1).replace(TX_NOWRAP, "", 1).replace(FL_NOWRAP, "", 1) and len(css.encode()) < 7100, f"style.css has no nowrap outside the FL body-page rate/source cells, TX rate-table numeric cells and the FL hub county cells, and stays small ({len(css.encode())} bytes)")
 
 RAW = ("'>operating_total", ">school_district<", ">dependent_special_district", ">less_than_countywide")
 def check_page(p):
