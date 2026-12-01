@@ -24,10 +24,11 @@ for needle in ("overflow-wrap:anywhere", ".tablewrap{overflow-x:auto", ":focus-v
 # OM-FL-COVERAGE-001 by-eye r1 (Ann, fixes 1 and 4) adds one more allowed nowrap rule (FL hub county cells, FL county-page Rate cells)
 # and its overflow-wrap override; the cap is raised from 5800 to 5900 bytes for those 121 bytes only. By-eye r2 R1 narrows that rule to the
 # hub county cells (county-page rate cells hold a bare number now) and stays under the same 5900-byte cap.
+# OM-SITE-TX-SPECIAL-001 (Ann decisions 2 and 3) adds the hub A-Z row, ul.splist and the #sp-groups rules (about 1 KB, TX_SPECIAL_CSS); the cap is raised from 5900 to 7000 bytes for those rules. The 304-px .tx-rates font rule (54 bytes) also sits under that cap.
 SD_NOWRAP = "table.sd-rates td.num,table.sd-rates td.src{white-space:nowrap}"
 TX_NOWRAP = "table.tx-rates td.num{white-space:nowrap}"
 FL_NOWRAP = "#fl-coverage .hub-county,.nw{white-space:nowrap}"
-ok("nowrap" not in css.replace(SD_NOWRAP, "", 1).replace(TX_NOWRAP, "", 1).replace(FL_NOWRAP, "", 1) and len(css.encode()) < 5900, f"style.css has no nowrap outside the FL body-page rate/source cells, TX rate-table numeric cells and the FL hub county cells, and stays small ({len(css.encode())} bytes)")
+ok("nowrap" not in css.replace(SD_NOWRAP, "", 1).replace(TX_NOWRAP, "", 1).replace(FL_NOWRAP, "", 1) and len(css.encode()) < 7000, f"style.css has no nowrap outside the FL body-page rate/source cells, TX rate-table numeric cells and the FL hub county cells, and stays small ({len(css.encode())} bytes)")
 
 RAW = ("'>operating_total", ">school_district<", ">dependent_special_district", ">less_than_countywide")
 def check_page(p):
@@ -151,15 +152,15 @@ for p in pages + ["docs/llms.txt"]:
 ok(found == {str(n)}, f"every stated count equals {n}: {sorted(found)}")
 src = rd("build.py").replace(_corr, "") + rd("amend3.py") + rd("sources.py") + rd("site_chrome.py")
 ok("45 have" not in src and "43 of" not in src and "165" not in src and "161" not in src, "no literal '45 have' / '43 of' in generator source")
-# OM-SITE-SPECIAL-ISD-001 AC25: page-family counts (84 FL special-district bodies, 1,015 TX ISDs) are computed, never literal.
+# OM-SITE-SPECIAL-ISD-001 AC25 / OM-SITE-TX-SPECIAL-001 AC2: page-family counts (84 FL special-district bodies, 1,015 TX ISDs, 1,598 / 2,354 / 2,597 TX special districts) are computed, never literal.
 # A count literal is the number standing alone: not part of a longer number, a decimal, a hex colour or an identifier.
-COUNT_LIT = re.compile(r"(?<![\w.,#])(?:84|1,015|1015)(?![\w]|[.,]\d)")
-_hit = ["84 pages", "(84)", "all 84.", "1,015 pages", "1015", "== 84", "'84'"]
-_miss = ["184", "848", "0.0848", "8.84", "#848484", "84px", "x84", "1,0150", "21015", "1015.5"]
-ok(all(COUNT_LIT.search(x) for x in _hit) and not any(COUNT_LIT.search(x) for x in _miss), "AC25 count-literal regex catches 84 / 1,015 / 1015 standing alone and spares longer numbers, decimals, hex and CSS units")
+COUNT_LIT = re.compile(r"(?<![\w.,#])(?:84|1,015|1015|1,598|1598|2,354|2354|2,597|2597)(?![\w]|[.,]\d)")
+_hit = ["84 pages", "(84)", "all 84.", "1,015 pages", "1015", "== 84", "'84'", "1,598 pages", "1598", "2,354", "== 2354", "2,597 bodies", "(2597)"]
+_miss = ["184", "848", "0.0848", "8.84", "#848484", "84px", "x84", "1,0150", "21015", "1015.5", "11598", "1598.5", "2,3540", "12597", "2597x", "#2354ab"]
+ok(all(COUNT_LIT.search(x) for x in _hit) and not any(COUNT_LIT.search(x) for x in _miss), "AC25 count-literal regex catches 84 / 1,015 / 1015 / 1,598 / 2,354 / 2,597 standing alone and spares longer numbers, decimals, hex and CSS units")
 _gen = {f: rd(f) for f in ("build.py", "amend3.py", "sources.py", "site_chrome.py", "redo.py", "statepages.py")}
 _lit = {f: COUNT_LIT.findall(t) for f, t in _gen.items() if COUNT_LIT.search(t)}
-ok(not _lit, f"AC25 no literal '84', '1,015' or '1015' in generator source ({', '.join(_gen)}): {_lit}")
+ok(not _lit, f"AC25 no literal '84', '1,015', '1015', '1,598', '2,354' or '2,597' (or the unseparated forms) in generator source ({', '.join(_gen)}): {_lit}")
 # --- Tobias #3: county pages group rows as County / School / Municipalities / Special districts
 GROUP_OF = {"county": "County", "school_district": "School", "municipality": "Municipalities", "special_district": "Special districts"}
 gbad = []
