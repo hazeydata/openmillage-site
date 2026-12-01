@@ -152,15 +152,15 @@ for p in pages + ["docs/llms.txt"]:
 ok(found == {str(n)}, f"every stated count equals {n}: {sorted(found)}")
 src = rd("build.py").replace(_corr, "") + rd("amend3.py") + rd("sources.py") + rd("site_chrome.py")
 ok("45 have" not in src and "43 of" not in src and "165" not in src and "161" not in src, "no literal '45 have' / '43 of' in generator source")
-# OM-SITE-SPECIAL-ISD-001 AC25 / OM-SITE-TX-SPECIAL-001 AC2: page-family counts (84 FL special-district bodies, 1,015 TX ISDs, 1,598 / 2,354 / 2,597 TX special districts) are computed, never literal.
+# OM-SITE-SPECIAL-ISD-001 AC25 / OM-SITE-TX-SPECIAL-001 AC2: page-family counts (84 FL special-district bodies, 1,015 TX ISDs, 1,598 / 756 / 2,354 / 243 / 2,597 TX special districts, 4,021 sitemap URLs) are computed, never literal.
 # A count literal is the number standing alone: not part of a longer number, a decimal, a hex colour or an identifier.
-COUNT_LIT = re.compile(r"(?<![\w.,#])(?:84|1,015|1015|1,598|1598|2,354|2354|2,597|2597)(?![\w]|[.,]\d)")
-_hit = ["84 pages", "(84)", "all 84.", "1,015 pages", "1015", "== 84", "'84'", "1,598 pages", "1598", "2,354", "== 2354", "2,597 bodies", "(2597)"]
-_miss = ["184", "848", "0.0848", "8.84", "#848484", "84px", "x84", "1,0150", "21015", "1015.5", "11598", "1598.5", "2,3540", "12597", "2597x", "#2354ab"]
-ok(all(COUNT_LIT.search(x) for x in _hit) and not any(COUNT_LIT.search(x) for x in _miss), "AC25 count-literal regex catches 84 / 1,015 / 1015 / 1,598 / 2,354 / 2,597 standing alone and spares longer numbers, decimals, hex and CSS units")
+COUNT_LIT = re.compile(r"(?<![\w.,#])(?:84|1,015|1015|1,598|1598|756|2,354|2354|243|2,597|2597|4,021|4021)(?![\w]|[.,]\d)")
+_hit = ["84 pages", "(84)", "all 84.", "1,015 pages", "1015", "== 84", "'84'", "1,598 pages", "1598", "2,354", "== 2354", "2,597 bodies", "(2597)", "756 pages", "(243)", "4,021 URLs", "== 4021"]
+_miss = ["184", "848", "0.0848", "8.84", "#848484", "84px", "x84", "1,0150", "21015", "1015.5", "11598", "1598.5", "2,3540", "12597", "2597x", "#2354ab", "7560", "1756", "2430", "#243", "24.3", "0.756", "4,0210", "14021"]
+ok(all(COUNT_LIT.search(x) for x in _hit) and not any(COUNT_LIT.search(x) for x in _miss), "AC25 count-literal regex catches 84 / 1,015 / 1015 / 1,598 / 756 / 2,354 / 243 / 2,597 / 4,021 standing alone and spares longer numbers, decimals, hex and CSS units")
 _gen = {f: rd(f) for f in ("build.py", "amend3.py", "sources.py", "site_chrome.py", "redo.py", "statepages.py")}
 _lit = {f: COUNT_LIT.findall(t) for f, t in _gen.items() if COUNT_LIT.search(t)}
-ok(not _lit, f"AC25 no literal '84', '1,015', '1015', '1,598', '2,354' or '2,597' (or the unseparated forms) in generator source ({', '.join(_gen)}): {_lit}")
+ok(not _lit, f"AC25 no literal '84', '1,015', '1015', '1,598', '756', '2,354', '243', '2,597' or '4,021' (or the unseparated forms) in generator source ({', '.join(_gen)}): {_lit}")
 # --- Tobias #3: county pages group rows as County / School / Municipalities / Special districts
 GROUP_OF = {"county": "County", "school_district": "School", "municipality": "Municipalities", "special_district": "Special districts"}
 gbad = []
