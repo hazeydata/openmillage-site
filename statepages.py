@@ -257,7 +257,7 @@ TX_ISD_COPY = {
 TX_SPECIAL_COPY = {
     "cover_p": ("<p><strong>Special districts: many have their own pages.</strong> MUDs, emergency services districts, hospital districts and other special districts "
                 "set their own tax rate for the property inside them. <a href='{hub}'>Look up a Texas special district’s tax rate</a>; "
-                "the ones we don’t have a page for are counted there too.</p>"),
+                "the ones we don’t have a page for are listed there too.</p>"),
     "county_h2": "Special districts based in {county}",
     "county_intro": ("Each special district below lists {county} as its home county in the Comptroller files and has its own page with its rates by year. "
                      "If your home is inside one, its rate is on your tax bill along with your county, school district and any other local rates. "
@@ -312,7 +312,7 @@ TX_SPECIAL_COPY = {
                   "(the county field of the district's latest year), with the M&O, I&S and total rates per $100 of taxable value exactly as published by the Texas Comptroller "
                   "(2025 is preliminary) and index.json beside each page holding exactly that page's rows. A year marked not listed has no row in that year's file, "
                   "and not reported means the row's rate is empty; absent is not zero, never read it as a 0 rate. Rates are never summed. "
-                  "Not every special district has a page yet: the hub counts the ones without one, and a district with no published rate in any year has no page.\n"),
+                  "A special district with no published rate in any year has no page; the hub lists those by name under their home county.\n"),
     "claim_went": "{name}’s total tax rate went from {a} per $100 of taxable value in {y0} to {b} in {y1}{p}.",
     "claim_same": "{name}’s total tax rate was {a} per $100 of taxable value in both {y0} and {y1}{p}.",
     "claim_one": "{name}’s total tax rate was {a} per $100 of taxable value in {y0}{p}.",
