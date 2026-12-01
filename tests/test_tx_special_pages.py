@@ -282,7 +282,11 @@ li = re.findall(r"<li data-q='[^']*'>(<a href='/tx/.*?)</li>", hm_li)
 ok(len(li) == N and len(re.findall(r"<li[ >]", hm_li)) == N + len(NEVER) + len(NEVERC),
    f"AC12 {len(li)} hub list items are links to built pages; the only other items are the {len(NEVER)} never-rated names (unlinked) and one never_rated lead per county that has some ({len(NEVERC)})")
 more = C["hub_more"].format(n=NU)
-ok(more in prose(hm) and prose(hm).count("without a page") == 1 and not re.search(r"\bnot on these pages yet\b", prose(hm)) and NU == len(NEVER), f"AC12/AC22 the hub has one computed 'without a page' line, which covers only the never-rated bodies: '{more}'")
+ok(more in prose(hm) and prose(hm).count(more) == 1 and "rather than listed" not in prose(hm) and "without a page yet" not in prose(hm)
+   and not re.search(r"\bnot on these pages yet\b", prose(hm)) and NU == len(NEVER), f"AC12/AC22 the hub has one computed no-page line, which covers only the never-rated bodies: '{more}'")
+n1c = [c for c, n in LEFT.items() if n == 1]
+ok(n1c and all(C["county_more"].format(county=c, n=1) in prose(rd(f"docs/tx/{slug(c)}/index.html")) and "rather than listed" not in prose(rd(f"docs/tx/{slug(c)}/index.html")) for c in n1c),
+   f"AC12/AC22 county_more with n=1 reads as ': 1.' ({len(n1c)} counties, e.g. {n1c[0] if n1c else 'none'})")
 ok("<table" not in hm and "sortable" not in hm and not re.search(r"\d\.\d{3}", prose(hm)) and "type_label" not in hubh, "AC12 hub has no table, no ranking, no rates and no type filter")
 ok(f"{N:,} Texas special districts" in prose(hm), "AC12 the hub's district count is the computed built-page count")
 ok(all("href='/tx/special-districts/'" in rd(p) for p in ("docs/tx/property-tax-rates/index.html", "docs/tx/index.html")), "AC12 the TX hub (/tx/property-tax-rates/ and /tx/) links /tx/special-districts/")

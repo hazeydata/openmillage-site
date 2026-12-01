@@ -264,7 +264,9 @@ TX_SPECIAL_COPY = {
                      "A district based in another county is listed on that county’s page, even if it also covers part of {county}."),
     "county_none": ("No special district lists this county as its home county in the Comptroller files we use. "
                     "A district based in another county can still cover part of it, and it’s listed on that county’s page."),
-    "county_more": "In the data files for {county} but without a page yet: {n:,}. Each is missing a published rate for at least one year.",
+    # hub_more / county_more (Lindsay, hub-county-more-r2.md, sha256 starts 3a272df0): these strings hold only while left == never-rated
+    # (every body with a published rate already has a page; n is the never-rated count). They would be false if a rated body were still in `left`.
+    "county_more": "Special districts based in {county} with no published rate for any year, and so no page: {n:,}.",
     "never_rated": ("These special districts are in the Comptroller files, but none of their years has a published rate, so they don’t have pages. "
                     "Absent is not zero."),
     "scale_t1": ("Chart scale: 0 to {t1} per $100 of taxable value, the same on every special-district page except the {n_t2:,} "
@@ -300,8 +302,8 @@ TX_SPECIAL_COPY = {
                   "Special districts are local taxing bodies, such as municipal utility districts (MUDs) and emergency services districts (ESDs). "
                   "If your home is inside one, its rate is on your bill along with your county, school district and any other local rates. "
                   "Each district is listed once, under its home county, even if it covers more than one county."),
-    "hub_more": ("Special districts in the data files without a page yet: {n:,}. Each is missing a published rate for at least one year, "
-                 "so it’s counted here rather than listed."),
+    "hub_more": ("Special districts in the data files with no published rate for any year, and so no page: {n:,}, "
+                 "each listed by name under its home county below."),
     "hub_filter": "Find a district or county",
     "hub_group": "{county}\u00a0({n})",
     "hub_sources_h2": "Source files",
@@ -832,7 +834,8 @@ def tx_county_isds(c, by_county):
 
 def tx_county_specials(c, built, left):
     """built / left: {county: [(body_id, body)]} of the special districts with and without a page. The never-rated ones among `left`
-    are listed by name, unlinked, after the built list under C["never_rated"]; the computed line counts all of `left`."""
+    are listed by name, unlinked, after the built list under C["never_rated"]; the computed line counts all of `left`.
+    county_more / hub_more hold only while left == never-rated (Batch B: every rated body has a page)."""
     C = TX_SPECIAL_COPY; bs = built.get(c, []); ls = left.get(c, []); n = len(ls)
     h = f"<h2 id=special-districts>{E(C['county_h2'].format(county=c))}</h2>"
     nv = [x for x in ls if not x[1]["rated_years"]]
