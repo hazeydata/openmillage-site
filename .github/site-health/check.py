@@ -1,14 +1,25 @@
 #!/usr/bin/env python3
 """Live-site health check (stdlib only). Exit 1 on any failure.
 
-Env: BASE_URL (default https://openmillage.com/), GITHUB_STEP_SUMMARY (optional).
+Env: BASE_URL (default https://openmillage.com/), GITHUB_STEP_SUMMARY (optional),
+HEALTH_BUDGET_SECONDS (default 900: total time budget from process start).
 Run from the repo root (reads docs/api/**/*.json and data/fl-2025.csv).
+
+The crawl uses WORKERS (8) threads. get() makes up to 6 attempts per URL. On 429 it
+waits the numeric Retry-After (if >0, capped at 60s), else 5s, 10s, 20s, 40s, 60s
+plus up to 25% jitter; network errors and 5xx use the same backoff. A 429 also sets
+a shared cooldown deadline, and every worker waits for it before its next request.
+When the remaining budget is smaller than the next wait, get() stops retrying and
+returns the last status, so a persistent 429 still fails the run. The summary line
+reports `429 retries N`, the number of 429 responses that were retried.
 """
 import csv
 import json
 import os
 import re
+import random
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -27,10 +38,30 @@ ORIGIN = f"{_p.scheme}://{_p.netloc}"
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def get(url, attempts=3, timeout=30):
+START = time.monotonic()
+BUDGET = float(os.environ.get("HEALTH_BUDGET_SECONDS") or 900)
+WORKERS = 8
+BACKOFF = [5, 10, 20, 40, 60]
+_lock = threading.Lock()
+_cooldown = [0.0]
+_retries429 = [0]
+
+
+def remaining():
+    return BUDGET - (time.monotonic() - START)
+
+
+def get(url, attempts=6, timeout=30):
     """Return (status, body_bytes, error). Retries network errors, 5xx and 429."""
-    status, body, err = None, b"", None
+    status, err = None, "time budget exhausted"
     for i in range(attempts):
+        with _lock:
+            pause = _cooldown[0] - time.monotonic()
+        if pause > remaining():
+            break
+        if pause > 0:
+            time.sleep(pause)
+        wait = BACKOFF[min(i, len(BACKOFF) - 1)] * random.uniform(1, 1.25)
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -39,11 +70,24 @@ def get(url, attempts=3, timeout=30):
             status, err = e.code, f"HTTP {e.code}"
             if e.code != 429 and e.code < 500:
                 return status, b"", err
+            if e.code == 429:
+                try:
+                    ra = min(float(e.headers.get("Retry-After")), 60)
+                except (TypeError, ValueError):
+                    ra = 0
+                if ra > 0:
+                    wait = ra
         except Exception as e:  # network error, timeout, TLS, ...
             status, err = None, f"{type(e).__name__}: {e}"
-        if i < attempts - 1:
-            time.sleep(2 * 2 ** i)
-    return status, body, err
+        if i == attempts - 1 or wait > remaining():
+            break
+        if status == 429:
+            with _lock:
+                _cooldown[0] = max(_cooldown[0], time.monotonic() + wait)
+                _retries429[0] += 1
+        else:
+            time.sleep(wait)
+    return status, b"", err
 
 
 failures = []
@@ -96,7 +140,7 @@ def run(job):
     return url, None
 
 
-with ThreadPoolExecutor(max_workers=16) as ex:
+with ThreadPoolExecutor(max_workers=WORKERS) as ex:
     results = list(ex.map(run, jobs))
 ok = sum(1 for _, e in results if e is None)
 for u, e in results:
@@ -112,7 +156,7 @@ if len(county_pages) != len(counties):
     fail(f"county pages in sitemap ({len(county_pages)}) != distinct counties in data/fl-2025.csv ({len(counties)})")
 
 total = len(results)
-line = f"health: {ok}/{total} 200 (base {BASE}; sitemap {len(urls)}, api {len(api_urls)}, county pages {len(county_pages)}/{len(counties)})"
+line = f"health: {ok}/{total} 200, 429 retries {_retries429[0]} (base {BASE}; sitemap {len(urls)}, api {len(api_urls)}, county pages {len(county_pages)}/{len(counties)})"
 print(line)
 shown = failures[:50]
 for m in shown:
