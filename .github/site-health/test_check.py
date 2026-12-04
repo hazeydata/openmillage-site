@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Tests .github/site-health/check.py against a local server: python3 tests/test_site_health_check.py"""
+"""Tests check.py against a local throttling server. Run from anywhere: python3 .github/site-health/test_check.py"""
 import csv, os, re, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CHECK = os.path.join(ROOT, ".github", "site-health", "check.py")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+CHECK = os.path.join(HERE, "check.py")
 FAIL = []
 def ok(cond, msg): print(("PASS " if cond else "FAIL ") + msg); cond or FAIL.append(msg)
 
