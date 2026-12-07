@@ -175,7 +175,8 @@ def footer(PATH, lead="", updated=None):
     d, u, *lab = updated
     up = f"<p>Site data updated <time datetime={d.isoformat()}>{d.strftime('%B')} {d.day}, {d.year}</time> ({lab[0] if lab else 'latest source retrieval across all pages'}, <a href='{html.escape(u)}'>source</a>).</p>"
     return (f"<footer>{up}<p>{lead}<a href='{PATH}/llms.txt'>llms.txt</a> · <a href='{PATH}/'>All counties</a> · {redo.contact()}</p>"
-            "<p>Data: CC BY 4.0 (<a href='https://creativecommons.org/licenses/by/4.0/'>licence</a>). Published by Hazey Data.</p>" + redo.credit() + "</footer>")
+            "<p>Data: CC BY 4.0 (<a href='https://creativecommons.org/licenses/by/4.0/'>licence</a>). Published by Hazey Data.</p>"
+            "<p>Also from Hazey Data: <a href='https://k12comp.com/'>K12Comp</a>, New Jersey superintendent and teacher pay, each figure linked to its source.</p>" + redo.credit() + "</footer>")
 def tablewrap(aria, table): return f"<div class=tablewrap tabindex=0 role=region aria-label=\"{html.escape(aria)}\">{table}</div>"
 def body(PATH, title_html, inner, current=None, slug="fl/amendment-3", lead="", updated=None, trail=None, kicker=""):
     bc = crumbs(PATH, trail) if trail else ""
