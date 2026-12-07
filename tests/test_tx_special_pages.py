@@ -29,19 +29,20 @@ SP = {n.targets[0].id: n.value.value for n in ast.parse(rd("statepages.py")).bod
 PRELIM, UNIT = SP["TX_PRELIM_P"], SP["TX_UNIT_P"]
 COVER = "Special districts: many have their own pages."
 OLD_COVER = "Special districts: in the data, not on these pages yet."
-T12 = {"Central Comal County MUD #1", "Port of Harlingen Authority", "Van Alstyne MUD #3", "Westwood Management District",
-       "Southeast Regional Management District", "Delta Lake Irrigation District", "Far North Fort Worth MUD #1"}   # spec T12
+T12 = {"Port of Harlingen Authority", "Van Alstyne MUD #3", "Westwood Management District",
+       "Southeast Regional Management District", "Delta Lake Irrigation District", "Far North Fort Worth MUD #1"}   # spec T12 minus Central Comal County MUD #1 (tx-008-203-04 is excluded; only tx-046-207-04 remains)
 
 # ---------------- pinned data, read independently of the builder ----------------
 B = {}          # body_id -> {year: {"name", "county", comp: (row, csv row number)}}
 ALLROWS = {}    # body_id -> [(year, row, rownum)] in year order, file order
 PROV = {}
+EXCL = {r["body_id"]: r for r in csvrows("data/ref/tx_special_body_exclusions.csv")}   # read independently of the builder
 ISD_IDS = set()
 for y in YEARS:
     PROV[y] = {(p["body_id"], p["levy_component"]): p for p in csvrows(f"data/tx/tx-{y}.provenance.csv")}
     for i, r in enumerate(csvrows(f"data/tx/tx-{y}.csv"), start=2):
         if r["body_type"] == "school_district": ISD_IDS.add(r["body_id"])
-        if r["body_type"] != "special_district": continue
+        if r["body_type"] != "special_district" or r["body_id"] in EXCL: continue
         yr = B.setdefault(r["body_id"], {}).setdefault(y, {"name": r["taxing_body"], "county": r["county"]})
         yr[r["levy_component"]] = (r, i)
         ALLROWS.setdefault(r["body_id"], []).append((y, r, i))
@@ -142,6 +143,16 @@ for bad in ("C", "", "AB", "b"):
     except sources.DataError as e: res.append(str(e))
 ok(all(r is not None for r in res), "AC2 a batch other than A or B fails the build")
 
+# ---------------- exclusion: tx-008-203-04 (Comptroller 2023 county-code mixup) ----------------
+_raw23 = {r["body_id"]: r for r in csvrows("data/tx/tx-2023.csv")}
+_ex = EXCL.get("tx-008-203-04")
+ok(_ex and _ex["source_urls"].count("https://") == 5 and "tx-046-207-04" in _ex["reason_text"], "EXC exclusion file has tx-008-203-04 with a reason and five source URLs")
+ok("tx-008-203-04" in _raw23 and _raw23["tx-008-203-04"]["county"] == "Austin County", "EXC data/tx/tx-2023.csv still contains tx-008-203-04 (locked CSV untouched)")
+ok("tx-008-203-04" not in B and "tx-046-207-04" in B and LATEST["tx-046-207-04"]["county"] == "Comal County", "EXC tx-008-203-04 is not a built/never-rated body; tx-046-207-04 stays under Comal")
+ok(not NEVERC.get("Austin County"), "EXC Austin County's never-rated list is empty")
+_ah, _ch = rd("docs/tx/austin-county/index.html"), rd("docs/tx/comal-county/index.html")
+ok("Central Comal County MUD #1" not in _ah and "Central Comal County MUD #1" in _ch, "EXC the name is absent from the Austin County page and listed on the Comal County page")
+
 # ---------------- AC3 / AC22: no page for any never-rated body ----------------
 html_all = [p for p in glob.glob("docs/tx/**/*.html", recursive=True)]
 ok(not [b for b in UNBUILT if os.path.exists(f"docs/{PATH[b]}index.html") and PATH[b] not in ISD_PATHS] and UNBUILT == NEVER, f"AC3 no page exists for any of the {NU} special bodies without a rated year (batch B: the only bodies without a page)")
@@ -224,7 +235,7 @@ titles = {}
 for p in allp: titles.setdefault(re.search(r"<title>(.*?)</title>", rd(p)).group(1), []).append(p)
 names_all = [LATEST[b]["name"] for b in B]
 dupname = {n for n in names_all if names_all.count(n) > 1}
-ok(dupname == T12, f"AC9 the shared special-district names are the seven of spec T12: {sorted(dupname ^ T12)}")
+ok(dupname == T12, f"AC9 the shared special-district names are the six remaining of spec T12: {sorted(dupname ^ T12)}")
 bad9 = []
 for b in BUILT:
     name, county = LATEST[b]["name"], LATEST[b]["county"]

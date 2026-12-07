@@ -486,16 +486,25 @@ TX_ISD_COMPONENTS = ("mo", "is", "total")  # table column order: M&O, I&S, total
 TX_ISD_PROV_KEYS = ("preliminary", "unit_basis")  # provenance keys already shown on TX pages (banner, unit callout), copied verbatim into index.json
 TX_YEARS_TXT = f"{YEARS[0]}–{YEARS[-1]}"
 
+TX_SPECIAL_EXCLUSIONS = "data/ref/tx_special_body_exclusions.csv"   # site-authored (not lock-pinned): body_ids dropped from the build, each with reason and source URLs
+
+def tx_excluded_ids():
+    ex = rows(TX_SPECIAL_EXCLUSIONS)
+    for r in ex:
+        if not (r["body_id"] and r["reason_text"] and r["source_urls"]): raise sources.DataError(f"{TX_SPECIAL_EXCLUSIONS}: a row needs body_id, reason_text and source_urls")
+    return {r["body_id"] for r in ex}
+
 def tx_bodies(body_type, what):
     """{body_id: {"name", "county", "names", "path", "by_year": {year: {"name", "county", "mo"/"is"/"total": row, "rows": [row...]}}}}
     from body_type rows of the lock-verified data/tx/tx-YYYY.csv (call after tx_load). Name and home county are
     the latest year's taxing_body and county. Raises sources.DataError (nothing written) on an unknown component, a duplicate
     component, a unit/year mismatch, an empty slug or two bodies sharing a page path."""
-    out = {}
+    out = {}; excluded = tx_excluded_ids()
     for y in YEARS:
         prov = {(p["body_id"], p["levy_component"]): p for p in rows(f"data/tx/tx-{y}.provenance.csv")}
         for i, r in enumerate(rows(f"data/tx/tx-{y}.csv"), start=2):
             if r["body_type"] != body_type: continue
+            if body_type == "special_district" and r["body_id"] in excluded: continue
             if r["unit"] != "per_100_valuation" or r["year"] != str(y): raise sources.DataError(f"unexpected unit/year in tx-{y}.csv row {i}")
             c = r["levy_component"]
             if c not in TX_ISD_COMPONENTS: raise sources.DataError(f"unexpected {what} levy_component {c!r} in tx-{y}.csv row {i}")
