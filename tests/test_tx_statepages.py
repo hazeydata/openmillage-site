@@ -167,8 +167,9 @@ ok(len(hub) - 1 == 254 and len(county_pages) == 254, "AC10 hub table has 254 cou
 ok({p.split("/")[2] for p in county_pages} == {slug(c) for c in COUNTIES} and "docs/tx/anderson-county/index.html" in county_pages and all(r[0][1] == f"/tx/{slug(r[0][0])}/" for r in hub[1:]),
    "AC10 county pages sit at /tx/<slug(CSV county)>/ (e.g. /tx/anderson-county/) and the hub links to them")
 # OM-SITE-SPECIAL-ISD-001 AC20 (deliberate update): school districts now have pages, so the check is: no TX page mentions special_district or
-# Capital Creek, and the raw token school_district appears nowhere in rendered TX HTML (text, attributes or JSON-LD).
-ok(not any(re.search(r"special_district|Capital Creek", t) for t in TXT_ALL.values()), f"AC11/AC20 no TX page ({len(TXT_ALL)}, incl. school-district pages) mentions special_district or Capital Creek")
+# the raw token special_district, and the raw token school_district appears nowhere in rendered TX HTML (text, attributes or JSON-LD).
+# OM-SITE-TX-SPECIAL-001 Batch B (deliberate update): "Capital Creek" is no longer forbidden, the published name of a Batch B special-district page.
+ok(not any("special_district" in t for t in TXT_ALL.values()), f"AC11/AC20 no TX page ({len(TXT_ALL)}, incl. school-district pages) mentions the raw token special_district")
 # (the FL Amendment 3 page keeps FL body_ids such as fl-alachua-school_district in data-body-id attributes; that FL page is out of this TX check)
 ok(not any("school_district" in t for t in TXT_ALL.values()), f"AC11/AC20 the raw token school_district appears nowhere in the rendered HTML of the {len(TXT_ALL)} TX pages")
 names = {n for p in alltx for tid, rs in tables(p).items() if tid in ("t-tx", "t-county", "t-muni") for row in rs[1:] for n in [row[0][0]]}
