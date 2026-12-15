@@ -59,25 +59,28 @@ def nc_load():
             data.setdefault(y, []).append(r)
     return data
 
-def cell(r):
-    if r is None: return "<td class=num data-v=''>not listed</td>"
+def cell(r, label):
+    dl = f" data-label='{E(label)}'"
+    if r is None: return f"<td class=num data-v=''{dl}>not listed</td>"
     p = r["_prov"]; basis = p.get("unit_basis", "")
     t = f"nc-{r['year']}.csv row {r['_row']}; DOR sheet '{p.get('source_sheet','')}' cell {p.get('source_cell','')}; unit {basis}"
     rt = sc.rate_text(r['rate'])
-    return f"<td class=num data-v='{E(rt)}'><a href='{E(r['source_url'])}' title='{E(t)}'>{E(rt)}</a>{'' if basis=='stated' else '<sup>i</sup>'}</td>"
+    return f"<td class=num data-v='{E(rt)}'{dl}><a href='{E(r['source_url'])}' title='{E(t)}'>{E(rt)}</a>{'' if basis=='stated' else '<sup>i</sup>'}</td>"
 
-def change(a, b):
-    if a is None or b is None or not a["rate"] or not b["rate"]: return "<td class=num data-v=''>n/a</td>"
+def change(a, b, label):
+    dl = f" data-label='{E(label)}'"
+    if a is None or b is None or not a["rate"] or not b["rate"]: return f"<td class=num data-v=''{dl}>n/a</td>"
     d = Decimal(sc.rate_text(b["rate"])) - Decimal(sc.rate_text(a["rate"]))
-    return f"<td class=num data-v='{d}'>{'+' if d > 0 else ''}{d}</td>"
+    return f"<td class=num data-v='{d}'{dl}>{'+' if d > 0 else ''}{d}</td>"
 
 def nc_table(cap, tid, bodies, by):
     trs = []
+    labels = [FY[y] for y in YEARS] + ["Change FY2021-22 to FY2025-26"]
     for bid, name in bodies:
         rs = [by[y].get(bid) for y in YEARS]
-        trs.append(f"<tr><td>{E(name)}</td>" + "".join(cell(r) for r in rs) + change(rs[0], rs[-1]) + "</tr>")
-    head = "<th scope=col>Taxing body</th>" + "".join(f"<th scope=col class=num>{FY[y]}</th>" for y in YEARS) + "<th scope=col class=num>Change FY2021-22 to FY2025-26</th>"
-    return sc.tablewrap(cap, f"<table class=sortable id={tid}><caption>{E(cap)}</caption><thead><tr>{head}</tr></thead><tbody>{''.join(trs)}</tbody></table>")
+        trs.append(f"<tr><td>{E(name)}</td>" + "".join(cell(r, l) for r, l in zip(rs, labels)) + change(rs[0], rs[-1], labels[-1]) + "</tr>")
+    head = "<th scope=col>Taxing body</th>" + "".join(f"<th scope=col class=num>{l}</th>" for l in labels)
+    return sc.tablewrap(cap, f"<table class='sortable rate-stack' id={tid}><caption>{E(cap)}</caption><thead><tr>{head}</tr></thead><tbody>{''.join(trs)}</tbody></table>")
 
 UNIT_P = ("<p class=callout><strong>About the unit.</strong> Every rate here is dollars per $100 of assessed value, so 0.5000 means 50 cents per $100. "
           "Only North Carolina DOR's FY2025-26 county rate PDF states that unit (\u201c(All rates per $100 valuation*)\u201d, "
@@ -380,21 +383,23 @@ def tx_updated(data):
     return d, url, "latest Texas Comptroller retrieval for these pages"
 
 def tx_cell(r, y):
-    if r is None: return "<td class=num data-v=''>not listed</td>"
+    dl = f" data-label='{E(y)}'"
+    if r is None: return f"<td class=num data-v=''{dl}>not listed</td>"
     p = r["_prov"]
     t = f"data/tx/tx-{y}.csv row {r['_row']}" + (f"; Comptroller sheet '{p.get('source_sheet','')}' cell {p.get('source_cell','')}" if p.get("source_cell") else "")
-    if not r["rate"]: return f"<td class=num data-v='' title='{E(t)}'>not reported</td>"
+    if not r["rate"]: return f"<td class=num data-v=''{dl} title='{E(t)}'>not reported</td>"
     rt = sc.rate_text(r['rate'])
-    return f"<td class=num data-v='{E(rt)}'><a href='{E(r['source_url'])}' title='{E(t)}'>{E(rt)}</a></td>"
+    return f"<td class=num data-v='{E(rt)}'{dl}><a href='{E(r['source_url'])}' title='{E(t)}'>{E(rt)}</a></td>"
 
 def tx_table(cap, tid, bodies, by, link=False):
     trs = []
+    chg = f"Change {YEARS[0]} to {YEARS[-1]}"
     for bid, name in bodies:
         rs = [by[y].get(bid) for y in YEARS]
         lab = f"<a href='{PATH}/tx/{slug(name)}/'>{E(name)}</a>" if link else E(name)
-        trs.append(f"<tr><td>{lab}</td>" + "".join(tx_cell(r, y) for r, y in zip(rs, YEARS)) + change(rs[0], rs[-1]) + "</tr>")
-    head = "<th scope=col>Taxing body</th>" + "".join(f"<th scope=col class=num>{y}</th>" for y in YEARS) + f"<th scope=col class=num>Change {YEARS[0]} to {YEARS[-1]}</th>"
-    return sc.tablewrap(cap, f"<table class='sortable tx-rates' id={tid}><caption>{E(cap)}</caption><thead><tr>{head}</tr></thead><tbody>{''.join(trs)}</tbody></table>")
+        trs.append(f"<tr><td>{lab}</td>" + "".join(tx_cell(r, y) for r, y in zip(rs, YEARS)) + change(rs[0], rs[-1], chg) + "</tr>")
+    head = "<th scope=col>Taxing body</th>" + "".join(f"<th scope=col class=num>{y}</th>" for y in YEARS) + f"<th scope=col class=num>{chg}</th>"
+    return sc.tablewrap(cap, f"<table class='sortable tx-rates rate-stack' id={tid}><caption>{E(cap)}</caption><thead><tr>{head}</tr></thead><tbody>{''.join(trs)}</tbody></table>")
 
 def tx_muni_list(data, c):
     """(body_id, taxing_body from the latest year that has the body) for municipal totals whose CSV county field is c, sorted by (name, body_id)."""
@@ -842,20 +847,22 @@ def fl_page(alts):
     for r in ok: r["_d"] = Decimal(sc.rate_text(r["adopted_mills"])) - Decimal(sc.rate_text(r["rolled_back_mills"]))
     up = sum(r["_d"] > 0 for r in ok); dn = sum(r["_d"] < 0 for r in ok); eq = sum(r["_d"] == 0 for r in ok)
     exc = rows("data/rollback/fl-2025-rollback-exclusions.csv")
+    FL_COLS = [("Taxing body",0),("Rolled-back",1),("Adopted",1),("Difference",1),("Source",0)]
+    L = [h for h, _ in FL_COLS]
     def tr(r):
         src = f"<a href='{E(r['source_url'])}' title='{E(r['source_table'] or 'DOR')}; fl-2025-rollback.csv row {r['_row']}'>PDF p.{E(r['source_page'])}</a>"
         lv = "" if r["levy_component"] == "operating" else f" ({E(sc.label(r['levy_component']))})"
         return (f"<tr><td>{E(r['taxing_body'])}{lv}<br><span class=muted>{E(sc.label(r['body_subtype']))}</span></td>"
-                f"<td class=num data-v='{sc.rate_text(r['rolled_back_mills'])}'>{E(sc.rate_text(r['rolled_back_mills']))}</td><td class=num data-v='{sc.rate_text(r['adopted_mills'])}'>{E(sc.rate_text(r['adopted_mills']))}</td>"
-                f"<td class=num data-v='{r['_d']}'>{'+' if r['_d']>0 else ''}{r['_d']}</td><td>{src}</td></tr>")
-    head = "".join(f"<th scope=col{' class=num' if n else ''}>{h}</th>" for h, n in [("Taxing body",0),("Rolled-back",1),("Adopted",1),("Difference",1),("Source",0)])
+                f"<td class=num data-v='{sc.rate_text(r['rolled_back_mills'])}' data-label='{E(L[1])}'>{E(sc.rate_text(r['rolled_back_mills']))}</td><td class=num data-v='{sc.rate_text(r['adopted_mills'])}' data-label='{E(L[2])}'>{E(sc.rate_text(r['adopted_mills']))}</td>"
+                f"<td class=num data-v='{r['_d']}' data-label='{E(L[3])}'>{'+' if r['_d']>0 else ''}{r['_d']}</td><td data-label='{E(L[4])}'>{src}</td></tr>")
+    head = "".join(f"<th scope=col{' class=num' if n else ''}>{h}</th>" for h, n in FL_COLS)
     groups = []
     for cty in sorted({r["county"] for r in ok}):
         g = sorted([r for r in ok if r["county"] == cty], key=lambda r: (r["taxing_body"], r["body_id"], r["levy_component"]))
         u = sum(r["_d"] > 0 for r in g); q = sum(r["_d"] == 0 for r in g); w = sum(r["_d"] < 0 for r in g)
         tid = "t-fl-" + slug(cty)
         groups.append(f"<details class=cgroup data-q='{E(cty.lower())} {E(' '.join(r['taxing_body'].lower() for r in g))}'><summary>{E(cty)}: {len(g)} levies, {u} above, {q} equal, {w} below</summary>"
-                      + sc.tablewrap(f"Levies, {cty}", f"<table class=sortable id={tid}><caption>{E(cty)}: rolled-back vs adopted, mills</caption><thead><tr>{head}</tr></thead><tbody>{''.join(tr(r) for r in g)}</tbody></table>")
+                      + sc.tablewrap(f"Levies, {cty}", f"<table class='sortable rate-stack' id={tid}><caption>{E(cty)}: rolled-back vs adopted, mills</caption><thead><tr>{head}</tr></thead><tbody>{''.join(tr(r) for r in g)}</tbody></table>")
                       + "</details>")
     tbl = "<div id=fl-groups>" + "".join(groups) + "</div>"
     top = max(ok, key=lambda r: (r["_d"], r["body_id"])); low = min(ok, key=lambda r: (r["_d"], r["body_id"]))

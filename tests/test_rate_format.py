@@ -14,7 +14,7 @@ for s, want in [(str(0.4538 + 0.0089), "0.4627"), ("0.46270000000000006", "0.462
 
 page = rd("docs/tx/travis-county/index.html")
 row = next(r for r in re.findall(r"<tr>.*?</tr>", page, re.S) if "Austin" in r)
-cells = re.findall(r"<td class=num data-v='([^']*)'>", row)
+cells = re.findall(r"<td class=num data-v='([^']*)'[^>]*>", row)
 ok(len(cells) >= 2 and cells[1] == "0.4627" and "0.4627</a>" in row, "Travis County Austin row shows 0.4627 in the 2022 column")
 ok("0.46270000000000006" not in page, "Travis County page does not contain 0.46270000000000006")
 
