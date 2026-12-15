@@ -12,7 +12,7 @@ CSS = """:root{--fg:#1a1a1a;--bg:#fff;--muted:#595959;--link:#0b57d0;--accent:#0
 @media (prefers-color-scheme:dark){:root{--fg:#e8e8e8;--bg:#121212;--muted:#b3b3b3;--link:#8ab4f8;--accent:#8ab4f8;--border:#3d3d3d;--badge-fg:#ffd98a;--badge-bg:#3d2e00;--row-agg:#2a2410}}
 html,body{background:var(--bg);color:var(--fg)}
 body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:72rem;margin:0 auto;padding:1rem}
-p,dd,li{max-width:68ch}
+p,dd,li{max-width:52ch}
 ul.counties li{max-width:none}
 h1,h2,h3{line-height:1.25;overflow-wrap:anywhere}
 h1{font-size:1.9rem;margin:1.5rem 0 1rem}
@@ -178,7 +178,8 @@ def footer(PATH, lead="", updated=None):
     d, u, *lab = updated
     up = f"<p>Site data updated <time datetime={d.isoformat()}>{d.strftime('%B')} {d.day}, {d.year}</time> ({lab[0] if lab else 'latest source retrieval across all pages'}, <a href='{html.escape(u)}'>source</a>).</p>"
     return (f"<footer>{up}<p>{lead}<a href='{PATH}/llms.txt'>llms.txt</a> · <a href='{PATH}/'>All counties</a> · {redo.contact()}</p>"
-            "<p>Data: CC BY 4.0 (<a href='https://creativecommons.org/licenses/by/4.0/'>licence</a>). Published by Hazey Data.</p>" + redo.credit() + "</footer>")
+            "<p>Data: CC BY 4.0 (<a href='https://creativecommons.org/licenses/by/4.0/'>licence</a>). Published by Hazey Data.</p>"
+            "<p>Also from Hazey Data: <a href='https://k12comp.com/'>K12Comp</a>, New Jersey superintendent and teacher pay, each figure linked to its source.</p>" + redo.credit() + "</footer>")
 def tablewrap(aria, table): return f"<div class=tablewrap tabindex=0 role=region aria-label=\"{html.escape(aria)}\">{table}</div>"
 def body(PATH, title_html, inner, current=None, slug="fl/amendment-3", lead="", updated=None, trail=None, kicker=""):
     bc = crumbs(PATH, trail) if trail else ""

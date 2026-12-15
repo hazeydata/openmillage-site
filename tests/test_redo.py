@@ -171,4 +171,7 @@ for _p in hist:
         _t = html.unescape(re.sub(r"<[^>]+>", "", _m.group(1)))
         if "=" in _t or re.search(r"[A-Za-z_]+=[^;<]*;", _t): _bad_loc.append((_p, _t))
 ok(hist and not _bad_loc, f"history link text has no raw locator syntax ({len(_bad_loc)}: {_bad_loc[:3]})")
+ok("p,li,dd{max-width:52ch}" in css and "65ch" not in css, "redo.css caps p,li,dd at 52ch")
+_blk = css.split("@media (max-width:40rem){", 1)[1] if "@media (max-width:40rem){" in css else ""
+ok(".tablewrap:has(> table.rate-stack){overflow-x:visible}" in _blk and "table.rate-stack td[data-label]::before{content:attr(data-label)" in _blk and "/*" not in _blk, "redo.css has the 40rem rate-stack stacking block")
 print("FAILURES", len(FAIL)); sys.exit(1 if FAIL else 0)

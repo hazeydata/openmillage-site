@@ -32,7 +32,7 @@ for bad, why in ((None, "missing file"), ({**FIX, "title": "Ballot Number: 3"}, 
 ok("<h1>Florida 2025 adopted millage baseline</h1>" in page and "&ldquo;FIXTURE MEASURE TITLE&rdquo;" in page and ">Ballot Number 3</a>" in page and "Ballot Number 3</h1>" not in page, "heading = baseline title (layout 9911d28); ballot title verbatim in quote, number only as label")
 ok("&ldquo;" + html.escape(FIX["ballot_summary"], quote=True) + "&rdquo;" in page, "AC2 summary rendered verbatim in quotes")
 # AC3 table values equal CSV
-cells = re.findall(r"<td class='rate num' data-body-id='([^']*)' data-levy='([^']*)'>([^ ]+) ([a-z]+) <a href='([^']+)'", page)
+cells = re.findall(r"<td class='rate num' data-label='Adopted rate' data-body-id='([^']*)' data-levy='([^']*)'>([^ ]+) ([a-z]+) <a href='([^']+)'", page)
 src = {(r["body_id"], html.escape(r["levy_component"] + "|" + r["levy_scope"], quote=True), r["county"]): r for r in shown}
 mism = sum(1 for b, l, v, u, s in cells if not any(k[0] == b and k[1] == l and r["rate"] == v and r["unit"] == u and html.escape(r["source_url"], quote=True) == s for k, r in src.items()))
 ok(len(cells) == len(shown) and mism == 0, f"AC3 {len(cells)} table values vs {len(shown)} CSV rows, {mism} mismatches")

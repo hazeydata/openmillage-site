@@ -169,7 +169,7 @@ for bid, b in ISDS.items():
 ok(not badnum, f"every ISD year table is table.tx-rates and its M&O, I&S and total cells carry class=num: {badnum[:3]}")
 txc = sorted(glob.glob("docs/tx/*-county/index.html"))
 badtx = [p for p in txc if re.findall(r"<table[^>]*>", rd(p)) != [t for t in re.findall(r"<table[^>]*>", rd(p)) if "tx-rates" in t]
-         or any(not re.fullmatch(r"<td class=num[ >].*", c) for t in re.findall(r"<table class='sortable tx-rates'.*?</table>", rd(p), re.S)
+         or any(not re.fullmatch(r"<td class=num[ >].*", c) for t in re.findall(r"<table class='sortable tx-rates rate-stack'.*?</table>", rd(p), re.S)
                 for tr in re.findall(r"<tr>(.*?)</tr>", t.split("<tbody>")[1]) for c in re.findall(r"<td[^>]*>", tr)[1:])]
 ok(txc and not badtx, f"every TX county-page rate table is table.tx-rates with class=num on every rate cell ({len(txc)} pages): {badtx[:3]}")
 ok("tx-rates" in rd("docs/tx/property-tax-rates/index.html"), "the TX county hub table is table.tx-rates")
