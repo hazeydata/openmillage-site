@@ -177,7 +177,7 @@ for cty, rs in sorted(_by.items()):
     parts = re.split(r"<h2(?: id=[^>]*)?>([^<]+)</h2>", h)
     for g, chunk in zip(parts[1::2], parts[2::2]):
         if g not in ("County", "School", "Municipalities"): continue
-        types = re.findall(r"<tr(?: class=agg)?><td>[^<]*</td><td>([^<]+)</td>", chunk.split("<h2")[0])
+        types = re.findall(r"<tr(?: class=agg)?><td>[^<]*</td><td data-label='Type'>([^<]+)</td>", chunk.split("<h2")[0])
         n_exp = sum(GROUP_OF[r["body_type"]] == g for r in rs)
         lab = {"County": {"County"}, "School": {"School district"}, "Municipalities": {"Municipality"}}[g]
         if len(types) != n_exp or set(types) - lab: gbad.append((cty, g, len(types), n_exp, sorted(set(types))))
@@ -283,4 +283,24 @@ _nc = sorted(glob.glob("docs/nc/**/*.html", recursive=True))
 ok(_nc and all("latest NC DOR retrieval for these pages, <a href='https://www.ncdor.gov/" in rd(p) for p in _nc), f"all {len(_nc)} NC pages: footer links the latest NC DOR retrieval")
 _tx = sorted(glob.glob("docs/tx/**/*.html", recursive=True))
 ok(_tx and all("latest Texas Comptroller retrieval for these pages, <a href='https://comptroller.texas.gov/" in rd(p) for p in _tx), f"all {len(_tx)} TX pages: footer links the latest Texas Comptroller retrieval")
+# --- OM-SITE-LAYOUT-SITEWIDE-001: 52ch cap, rate-stack tables with data-label on every non-first body cell
+ok("p,dd,li{max-width:52ch}" in css and "68ch" not in css, "style.css caps p,dd,li at 52ch")
+def stack_bad(h, want_cls=True):
+    bad = []
+    for t in re.findall(r"<table\b[^>]*>.*?</table>", h, re.S):
+        if "rate-stack" not in t.split(">", 1)[0]: continue
+        heads = [html.unescape(re.sub(r"<[^>]+>", "", x)) for x in re.findall(r"<th\b[^>]*>(.*?)</th>", t.split("<tbody", 1)[0], re.S)]
+        for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", t.split("<tbody", 1)[1], re.S):
+            cells = re.findall(r"<td\b([^>]*)>", tr)
+            labels = [html.unescape(m.group(1)) if (m := re.search(r"data-label='([^']*)'", c)) else "" for c in cells[1:]]
+            if len(cells) != len(heads) or labels != heads[1:] or "" in labels or "data-label" in cells[0]: bad.append(t[:80]); break
+    return bad
+_stack = {"FL county": "docs/fl/2025/alachua-county/index.html", "TX county": "docs/tx/harris-county/index.html", "NC county": "docs/nc/alamance-county/index.html",
+          "TX hub": "docs/tx/property-tax-rates/index.html", "NC hub": "docs/nc/property-tax-rates/index.html", "FL rolled-back": "docs/fl/rolled-back-rate/index.html", "Amendment 3": AMEND}
+for _k, _p in _stack.items():
+    _h = rd(_p)
+    ok("rate-stack" in _h and not stack_bad(_h), f"{_k}: rate-stack tables carry a data-label equal to the column header on every non-first body cell")
+_fl = rd(_stack["FL county"])
+ok(len(re.findall(r"<table class=rate-stack>", _fl)) >= 1 and not re.search(r"<table[^>]*rate-stack[^>]*><caption>Independent special", _fl), "FL county: special-district table is not rate-stack")
+ok("rate-stack" not in rd("docs/fl/history/alachua-county/county/index.html"), "FL history table is not rate-stack")
 print("FAILURES", len(FAIL)); sys.exit(1 if FAIL else 0)

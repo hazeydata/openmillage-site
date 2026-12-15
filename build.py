@@ -59,9 +59,9 @@ open(f"{OUT}/style.css", "w").write(sc.CSS); redo.copy_assets(OUT)
 GROUPS = [("County", "County", ("county",)), ("School", "School", ("school_district",)), ("Municipalities", "Municipal", ("municipality",))]  # (heading, caption word, body types)  # then Special districts (below)
 COLS = [("Taxing body", 0), ("Type", 0), ("Levy", 0), ("Rate kind", 0), ("Rate", 1), ("Source", 0)]
 HEAD_LEAD = "Official rates only, each row linked to its government source. "
-def table(caption, cols, trs):
+def table(caption, cols, trs, cls=""):
     th = "".join(f"<th scope=col{' class=num' if n else ''}>{c}</th>" for c, n in cols)
-    return sc.tablewrap(caption, f"<table><caption>{html.escape(caption)}</caption><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table>")
+    return sc.tablewrap(caption, f"<table{f' class={cls}' if cls else ''}><caption>{html.escape(caption)}</caption><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table>")
 def src_link(r):
     return f"<a href='{html.escape(r['source_url'])}' aria-label='Source for {html.escape(sc.display_name(r['taxing_body']))}'>source</a>"
 def tacd_src(co):
@@ -106,9 +106,10 @@ def sd_tr(r, nn={}):
 def base_tr(r):
     agg = r['rate_kind'] == 'aggregate_effective'
     kind = f"<span class=badge>{html.escape(sc.rate_kind_copy('aggregate_effective', 'badge'))}</span> <a href='#agg-note' aria-label='What this means'>?</a>" if agg else html.escape(sc.label(r['rate_kind']))
-    return (f"<tr{' class=agg' if agg else ''}><td>{html.escape(sc.display_name(r['taxing_body']))}</td><td>{html.escape(sc.label(r['body_type']))}</td>"
-            f"<td>{html.escape(sc.label(r['levy_component']))} ({html.escape(sc.label(r['levy_scope']))})</td><td>{kind}</td>"
-            f"<td class=num>{float(r['rate']):.4f} {r['unit']}</td><td>{src_link(r)}</td></tr>")
+    dl = lambda i: f" data-label='{html.escape(COLS[i][0], quote=True)}'"
+    return (f"<tr{' class=agg' if agg else ''}><td>{html.escape(sc.display_name(r['taxing_body']))}</td><td{dl(1)}>{html.escape(sc.label(r['body_type']))}</td>"
+            f"<td{dl(2)}>{html.escape(sc.label(r['levy_component']))} ({html.escape(sc.label(r['levy_scope']))})</td><td{dl(3)}>{kind}</td>"
+            f"<td class=num{dl(4)}>{float(r['rate']):.4f} {r['unit']}</td><td{dl(5)}>{src_link(r)}</td></tr>")
 links = []
 # Progressive enhancement: without JS the filter stays hidden and the full grid shows; with JS it filters the list in place.
 FILTER_JS = ("<script>(function(){var w=document.getElementById('county-filter-wrap'),i=document.getElementById('county-filter'),"
@@ -132,7 +133,7 @@ for (st, yr, co), rs in sorted(by.items()):
     groups = []
     for gname, cap, bts in GROUPS:
         g = [r for r in base if r['body_type'] in bts]
-        if g: groups.append(f"<h2 id={slug(gname)}>{gname}</h2>" + table(f"{cap} rates in {co} County", COLS, "".join(base_tr(r) for r in g)))
+        if g: groups.append(f"<h2 id={slug(gname)}>{gname}</h2>" + table(f"{cap} rates in {co} County", COLS, "".join(base_tr(r) for r in g), "rate-stack"))
     # by-eye r2 R1 (Ann): the unit sits in the header once and each rate cell holds the bare number, so the Source column fits at 375 px.
     SDCOLS = [("Taxing body", 0), ("Levy", 0), (SD_RATE_HEAD, 1), ("Source", 0)]
     nn = numbered_notes(sds)

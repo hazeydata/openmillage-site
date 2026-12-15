@@ -113,12 +113,13 @@ def render_amend3(rows, districts, ballot, counties, sd_counties=None):
     county_src = CFG["counties_source"]; ed = datetime.date.fromisoformat(ballot["election_date"])
     group = lambda c: sorted([r for r in rows if r["county"] == c], key=lambda r: ({"county": 0, "school_district": 1}.get(r["body_type"], 2), r["taxing_body"], r["levy_component"], r["levy_scope"]))
     nm = lambda r: E(sc.display_name(r['taxing_body']))
-    def tr(r): return (f"<tr><td>{nm(r)}</td><td>{E(sc.label(r['body_type']))}</td><td>{E(sc.label(r['levy_component']))} ({E(sc.label(r['levy_scope']))})</td>"
-                       f"<td class='rate num' data-body-id='{E(r['body_id'])}' data-levy='{E(r['levy_component'])}|{E(r['levy_scope'])}'>{E(sc.rate_text(r['rate']))} {E(r['unit'])} "
+    COLS = ["Taxing body", "Type", "Levy", "Adopted rate"]
+    def tr(r): return (f"<tr><td>{nm(r)}</td><td data-label='{E(COLS[1])}'>{E(sc.label(r['body_type']))}</td><td data-label='{E(COLS[2])}'>{E(sc.label(r['levy_component']))} ({E(sc.label(r['levy_scope']))})</td>"
+                       f"<td class='rate num' data-label='{E(COLS[3])}' data-body-id='{E(r['body_id'])}' data-levy='{E(r['levy_component'])}|{E(r['levy_scope'])}'>{E(sc.rate_text(r['rate']))} {E(r['unit'])} "
                        f"<a href='{E(r['source_url'])}' aria-label='Source for {nm(r)}'>source</a></td></tr>")
     def table(cap, trs):
-        return sc.tablewrap(cap, f"<table><caption>{E(cap)}</caption><thead><tr><th scope=col>Taxing body</th><th scope=col>Type</th><th scope=col>Levy</th>"
-                                 f"<th scope=col class=num>Adopted rate</th></tr></thead><tbody>{trs}</tbody></table>")
+        return sc.tablewrap(cap, f"<table class=rate-stack><caption>{E(cap)}</caption><thead><tr><th scope=col>{E(COLS[0])}</th><th scope=col>{E(COLS[1])}</th><th scope=col>{E(COLS[2])}</th>"
+                                 f"<th scope=col class=num>{E(COLS[3])}</th></tr></thead><tbody>{trs}</tbody></table>")
     sections, slugs = [], []
     for c in names + sorted(have - set(names)):
         rs = group(c)
@@ -193,7 +194,7 @@ def check(page):
     if len(ft) != 1: errs.append(f"footer date: expected one 'Site data updated' <time>, found {len(ft)}")
     elif ft[0] != (want.isoformat(), f"{want.strftime('%B')} {want.day}, {want.year}"): errs.append(f"footer date {ft[0]} is not the data date {want}")
     body = re.sub(r"(Site data updated )<time datetime=[0-9-]+>[^<]*</time>", r"\1", body)
-    if re.search(r"\b20(2[6-9]|[3-9]\d)\b", re.sub(r"<[^>]+>", " ", re.sub(r"<blockquote class=official>.*?</blockquote>|<table>.*?</table>|Election date:.*?</p>|<p class=kicker>.*?</p>|As of .*?</p>", " ", body, flags=re.S))):
+    if re.search(r"\b20(2[6-9]|[3-9]\d)\b", re.sub(r"<[^>]+>", " ", re.sub(r"<blockquote class=official>.*?</blockquote>|<table[^>]*>.*?</table>|Election date:.*?</p>|<p class=kicker>.*?</p>|As of .*?</p>", " ", body, flags=re.S))):
         errs.append("future-year number outside official quote / election date / as-of date")
     return errs
 
