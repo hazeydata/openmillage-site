@@ -194,13 +194,11 @@ ok(len(seen) == N and set(seen.values()) == {1}, "AC19/OQ-5 each ISD appears on 
 txall = sorted(glob.glob("docs/tx/**/*.html", recursive=True))
 TXH = {p: rd(p) for p in txall}
 ok(all(COVER in t and OLD_COVER not in t and "not on these pages yet" not in t and "School districts and special districts" not in t for t in TXH.values()), f"AC20 all {len(txall)} TX pages carry the new cover line ('{COVER}') and neither the old special-district line nor the old school-district wording")
-ok(not any(re.search(r"special_district|Capital Creek|school_district", t) for t in TXH.values()), "AC20 no TX page mentions special_district, Capital Creek or the raw token school_district")
+ok(not any(re.search(r"special_district|school_district", t) for t in TXH.values()), "AC20 no TX page mentions the raw tokens special_district or school_district (Batch B: Capital Creek is a published special-district page)")
 docs_files = [p for p in glob.glob("docs/**/*", recursive=True) if os.path.isfile(p) and not p.endswith((".png", ".woff2", ".woff", ".ico"))]
-hit21 = [p for p in docs_files if re.search(r"tx-204-202-04|Capital Creek", open(p, encoding="utf-8", errors="replace").read())]
-ok(not hit21, f"AC21 tx-204-202-04 and 'Capital Creek' appear nowhere in docs/ ({len(docs_files)} files): {hit21[:3]}")
 ids = set()
 for p in docs_files: ids |= set(re.findall(r"tx-\d{3}-\d{3}-\d{2}", open(p, encoding="utf-8", errors="replace").read()))
-NOT5 = {b for b in TX_SPECIAL if len(SP_RATED.get(b, ())) != len(YEARS)}   # no page in batch A; the built ones are covered by tests/test_tx_special_pages.py
+NOT5 = {b for b in TX_SPECIAL if not SP_RATED.get(b)}   # Batch B: a page for every body with a rated year, none for the never-rated; the built ones are covered by tests/test_tx_special_pages.py
 ok(NOT5 and not (ids & NOT5), f"AC21 no TX special-district body_id without a page ({len(NOT5)} of {len(TX_SPECIAL)} in the data) appears in docs/")
 
 # ---------------- AC22-26: discovery ----------------

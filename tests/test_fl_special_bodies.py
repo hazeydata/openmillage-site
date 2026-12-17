@@ -400,7 +400,7 @@ bad_nw = [c for c in STATUS_C if not re.search(SPAN + "(?:</p>)", rd(f"docs/fl/2
 hub_sp = re.findall(SPAN + "</p>", hub)
 ok(_nw and not bad_nw and len(hub_sp) == len(STATUS_C) and not re.search(r"<td[^>]*>[^<]*<a[^>]*>source</a> <span class=nw", hub),
    f"CLOSEOUT TACD link and sha share one span.nw (matched by a white-space:nowrap rule) in {len(hub_sp)} hub notes and {len(STATUS_C)} county pages: {bad_nw}")
-ok(len(_cssf.encode()) <= 7000, f"CLOSEOUT style.css {len(_cssf.encode())} bytes <= 7000 (5900 until OM-SITE-TX-SPECIAL-001 added TX_SPECIAL_CSS)")
+ok(len(_cssf.encode()) <= 7100, f"CLOSEOUT style.css {len(_cssf.encode())} bytes <= 7100 (5900 until OM-SITE-TX-SPECIAL-001 added TX_SPECIAL_CSS)")
 # ---------------- AC31: docs match code ----------------
 rm = rd("README.md")
 ok(all(s in rm for s in ("/fl/special-districts/", H1_FILE, "python3 tests/test_fl_special_bodies.py", "FL_SD_COPY")), "AC31 README describes the pages, the h1 override file, the copy block and the test command")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OM-SITE-TX-SPECIAL-001 Batch A: Texas special-district pages (/tx/<home-county-slug>/<body-slug>/ + index.json), the hub
+"""OM-SITE-TX-SPECIAL-001 Batch B (every body rated in at least one year has a page; never-rated bodies are listed unlinked): Texas special-district pages (/tx/<home-county-slug>/<body-slug>/ + index.json), the hub
 (/tx/special-districts/), county-page special-district lists, the shared cover line and discovery. Each check names the AC it covers.
 Expected values are read from the pinned CSVs independently of the builder; counts are computed, never typed in.
 Run from the repo root after build.py, amend3.py and statepages.py:  python3 tests/test_tx_special_pages.py"""
@@ -16,6 +16,9 @@ YEARS = [2021, 2022, 2023, 2024, 2025]
 YTXT = "2021–2025"
 COMP = ("mo", "is", "total")
 slug = lambda s: re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+import itertools
+def natkey0(name, bid):   # independent of the builder: text and digit runs by itertools.groupby, text casefolded, digit runs as integers, then body_id
+    return ([(0, int("".join(g))) if d else (1, "".join(g).casefold()) for d, g in itertools.groupby(name, key=str.isdigit)], bid)
 def csvrows(p): return list(csv.DictReader(open(p, newline="", encoding="utf-8")))
 def RT(s):
     if len(Decimal(s).as_tuple().digits) <= 15: return s
@@ -26,28 +29,33 @@ SP = {n.targets[0].id: n.value.value for n in ast.parse(rd("statepages.py")).bod
 PRELIM, UNIT = SP["TX_PRELIM_P"], SP["TX_UNIT_P"]
 COVER = "Special districts: many have their own pages."
 OLD_COVER = "Special districts: in the data, not on these pages yet."
-T12 = {"Central Comal County MUD #1", "Port of Harlingen Authority", "Van Alstyne MUD #3", "Westwood Management District",
-       "Southeast Regional Management District", "Delta Lake Irrigation District", "Far North Fort Worth MUD #1"}   # spec T12
+T12 = {"Port of Harlingen Authority", "Van Alstyne MUD #3", "Westwood Management District",
+       "Southeast Regional Management District", "Delta Lake Irrigation District", "Far North Fort Worth MUD #1"}   # spec T12 minus Central Comal County MUD #1 (tx-008-203-04 is excluded; only tx-046-207-04 remains)
 
 # ---------------- pinned data, read independently of the builder ----------------
 B = {}          # body_id -> {year: {"name", "county", comp: (row, csv row number)}}
 ALLROWS = {}    # body_id -> [(year, row, rownum)] in year order, file order
 PROV = {}
+EXCL = {r["body_id"]: r for r in csvrows("data/ref/tx_special_body_exclusions.csv")}   # read independently of the builder
 ISD_IDS = set()
 for y in YEARS:
     PROV[y] = {(p["body_id"], p["levy_component"]): p for p in csvrows(f"data/tx/tx-{y}.provenance.csv")}
     for i, r in enumerate(csvrows(f"data/tx/tx-{y}.csv"), start=2):
         if r["body_type"] == "school_district": ISD_IDS.add(r["body_id"])
-        if r["body_type"] != "special_district": continue
+        if r["body_type"] != "special_district" or r["body_id"] in EXCL: continue
         yr = B.setdefault(r["body_id"], {}).setdefault(y, {"name": r["taxing_body"], "county": r["county"]})
         yr[r["levy_component"]] = (r, i)
         ALLROWS.setdefault(r["body_id"], []).append((y, r, i))
 ALL = sorted(B)
+TYPE = {}      # body_id -> the latest year's provenance type_label, read from the pinned provenance CSVs (first row of the latest year, file order)
+for b in B:
+    y, r, _ = next(t for t in ALLROWS[b] if t[0] == max(B[b])); TYPE[b] = PROV[y][(r["body_id"], r["levy_component"])]["type_label"]
 LATEST = {b: B[b][max(B[b])] for b in B}
 RATED = {b: sum(1 for y in B[b] if B[b][y].get("total") and B[b][y]["total"][0]["rate"]) for b in B}
-BUILT = sorted(b for b in B if RATED[b] == len(YEARS))
+BUILT = sorted(b for b in B if RATED[b] >= 1)          # Batch B: rated in at least one year
+BATCH_A = sorted(b for b in B if RATED[b] == len(YEARS))
 NEVER = sorted(b for b in B if RATED[b] == 0)
-UNBUILT = sorted(set(B) - set(BUILT))
+UNBUILT = sorted(set(B) - set(BUILT))                   # == NEVER in batch B
 N, NU = len(BUILT), len(UNBUILT)
 PATH = {b: f"tx/{slug(LATEST[b]['county'])}/{slug(LATEST[b]['name'])}/" for b in B}
 HOME = {}
@@ -62,7 +70,9 @@ for y in YEARS:
         if r["body_type"] == "school_district": _isd_latest[r["body_id"]] = (r["county"], r["taxing_body"])
 ISD_PATHS = {f"tx/{slug(c)}/{slug(n)}/" for c, n in _isd_latest.values()}
 PUBLISHED_NAMES = {v["name"] for b in B for v in B[b].values()}
-print(f"computed: {len(B)} TX special-district bodies, {N} rated in all {len(YEARS)} years (built), {len(NEVER)} never rated, {NU} without a page, "
+NEVERC = {}   # home county -> never-rated body_ids in natural name order
+for b in sorted(NEVER, key=lambda b: natkey0(LATEST[b]["name"], b)): NEVERC.setdefault(LATEST[b]["county"], []).append(b)
+print(f"computed: {len(B)} TX special-district bodies, {N} rated in at least one year (built; {len(BATCH_A)} in all {len(YEARS)} years), {len(NEVER)} never rated, {NU} without a page, "
       f"{len(ALLHOME)} home counties of {len(COUNTIES)}, {len(HOME)} with a built page")
 
 class Page(html.parser.HTMLParser):
@@ -107,30 +117,45 @@ def parse(p):
 def main_of(h): return h.split("<main id=main>")[1].split("</main>")[0]
 def prose(h): return html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>", " ", h, flags=re.S)))
 
-import itertools
-def natkey(name, bid):   # independent of the builder: text and digit runs by itertools.groupby, text casefolded, digit runs as integers, then body_id
-    return ([(0, int("".join(g))) if d else (1, "".join(g).casefold()) for d, g in itertools.groupby(name, key=str.isdigit)], bid)
+natkey = natkey0
 
 import statepages as spm  # main() is guarded by __name__, so importing builds nothing
 C = spm.TX_SPECIAL_COPY
 
-# ---------------- AC2: one page per body rated in every year ----------------
+# ---------------- AC2 / AC22: one page per body rated in at least one year (batch B) ----------------
 pages = sorted(p for p in glob.glob("docs/tx/*/*/index.html") if p[len("docs/"):-len("index.html")] not in ISD_PATHS)
 want_pages = sorted(f"docs/{PATH[b]}index.html" for b in BUILT)
 ok(len(set(PATH[b] for b in BUILT)) == N and N > 0, f"AC2 computed page paths of the built bodies are unique ({N} paths)")
-ok(pages == want_pages and len(pages) == N, f"AC2 exactly one page per special body with a total rate in all {len(YEARS)} years: {len(pages)} pages, computed {N}; "
+ok(pages == want_pages and len(pages) == N, f"AC22 exactly one page per special body with a total rate in at least one year: {len(pages)} pages, computed {N} (of {len(B)} bodies; {len(BATCH_A)} are rated in all {len(YEARS)} years); "
    f"missing {sorted(set(want_pages) - set(pages))[:3]} extra {sorted(set(pages) - set(want_pages))[:3]}")
-ok(spm.TX_SPECIAL_BATCH == os.environ.get("TX_SPECIAL_BATCH", "A") and set(spm.special_page_set(spm.tx_specials())) == set(BUILT), "AC2 the builder's page set (special_page_set) equals the computed rated-in-all-years set")
-LIT = re.compile(r"(?<![\w.,#])(?:1,598|1598|2,354|2354|2,597|2597)(?![\w]|[.,]\d)")
-ok(not [f for f in ("statepages.py", "build.py", "amend3.py", "sources.py", "site_chrome.py", "redo.py") if LIT.search(rd(f))], "AC2 no literal 1598 / 1,598 / 2354 / 2,354 / 2597 / 2,597 in any generator source")
-ok(spm.special_page_set({"a": {"rated_years": 0}, "b": {"rated_years": 4}, "c": {"rated_years": 5}}, "A") == {"c"}, "AC2/AC3 batch A writes a page iff rated_years equals the year count; a never-rated body never has one")
-try: spm.special_page_set({}, "B"); res = None
-except sources.DataError as e: res = str(e)
-ok(res is not None, "AC2 a batch other than A fails the build (batch B is not part of this build)")
+ok(spm.TX_SPECIAL_BATCH == os.environ.get("TX_SPECIAL_BATCH", "B") and set(spm.special_page_set(spm.tx_specials())) == set(BUILT)
+   and set(spm.special_page_set(spm.tx_specials(), "A")) == set(BATCH_A) and set(BATCH_A) < set(BUILT),
+   "AC22 the builder's default batch is B and its page set (special_page_set) equals the computed rated-in-at-least-one-year set; batch A is the rated-in-every-year subset")
+ok('os.environ.get("TX_SPECIAL_BATCH", "B")' in rd("statepages.py"), "AC22 TX_SPECIAL_BATCH defaults to B in the source and stays overridable by the environment variable")
+LIT = re.compile(r"(?<![\w.,#])(?:756|1,598|1598|2,354|2354|2,597|2597|243|4,021|4021)(?![\w]|[.,]\d)")
+ok(not [f for f in ("statepages.py", "build.py", "amend3.py", "sources.py", "site_chrome.py", "redo.py") if LIT.search(rd(f))], "AC2/AC22 no literal 756 / 1598 / 1,598 / 2354 / 2,354 / 2597 / 2,597 / 243 / 4021 / 4,021 in any generator source")
+_fake = {"a": {"rated_years": 0}, "b": {"rated_years": 1}, "c": {"rated_years": 4}, "d": {"rated_years": len(YEARS)}}
+ok(spm.special_page_set(_fake, "A") == {"d"} and spm.special_page_set(_fake, "B") == {"b", "c", "d"},
+   "AC2/AC22 batch A writes a page iff rated_years equals the year count, batch B iff rated_years >= 1; a never-rated body never has one")
+res = []
+for bad in ("C", "", "AB", "b"):
+    try: spm.special_page_set({}, bad); res.append(None)
+    except sources.DataError as e: res.append(str(e))
+ok(all(r is not None for r in res), "AC2 a batch other than A or B fails the build")
 
-# ---------------- AC3: no page below five rated years, none for never-rated bodies ----------------
+# ---------------- exclusion: tx-008-203-04 (Comptroller 2023 county-code mixup) ----------------
+_raw23 = {r["body_id"]: r for r in csvrows("data/tx/tx-2023.csv")}
+_ex = EXCL.get("tx-008-203-04")
+ok(_ex and _ex["source_urls"].count("https://") == 5 and "tx-046-207-04" in _ex["reason_text"], "EXC exclusion file has tx-008-203-04 with a reason and five source URLs")
+ok("tx-008-203-04" in _raw23 and _raw23["tx-008-203-04"]["county"] == "Austin County", "EXC data/tx/tx-2023.csv still contains tx-008-203-04 (locked CSV untouched)")
+ok("tx-008-203-04" not in B and "tx-046-207-04" in B and LATEST["tx-046-207-04"]["county"] == "Comal County", "EXC tx-008-203-04 is not a built/never-rated body; tx-046-207-04 stays under Comal")
+ok(not NEVERC.get("Austin County"), "EXC Austin County's never-rated list is empty")
+_ah, _ch = rd("docs/tx/austin-county/index.html"), rd("docs/tx/comal-county/index.html")
+ok("Central Comal County MUD #1" not in _ah and "Central Comal County MUD #1" in _ch, "EXC the name is absent from the Austin County page and listed on the Comal County page")
+
+# ---------------- AC3 / AC22: no page for any never-rated body ----------------
 html_all = [p for p in glob.glob("docs/tx/**/*.html", recursive=True)]
-ok(not [b for b in UNBUILT if os.path.exists(f"docs/{PATH[b]}index.html") and PATH[b] not in ISD_PATHS], f"AC3 no page exists for any of the {NU} special bodies with fewer than {len(YEARS)} rated years")
+ok(not [b for b in UNBUILT if os.path.exists(f"docs/{PATH[b]}index.html") and PATH[b] not in ISD_PATHS] and UNBUILT == NEVER, f"AC3 no page exists for any of the {NU} special bodies without a rated year (batch B: the only bodies without a page)")
 ok(NEVER and not [b for b in NEVER if os.path.exists(f"docs/{PATH[b]}index.html") or os.path.exists(f"docs/{PATH[b]}index.json")], f"AC3 no page and no index.json for any of the {len(NEVER)} never-rated bodies")
 ids = set()
 for p in glob.glob("docs/**/*", recursive=True):
@@ -202,7 +227,7 @@ ok(MULTI and all(len(P[b].t["t-isd"][0]) == 5 and C["names_note"] in html.unesca
    and all(len(P[b].t["t-isd"][0]) == 4 and C["names_note"] not in html.unescape(H[b]) for b in BUILT if b not in MULTI),
    f"AC8 the {len(MULTI)} built multi-name bodies show the per-year name column and names_note; no other page does")
 ok(not badn, f"AC8 a multi-name body shows each year's published name: bad {badn[:3]}")
-ok(all(f"“{PROV[2025][(b, 'total')]['type_label']}”" in html.unescape(H[b]) and "special_district" not in H[b] for b in BUILT), "AC8 the intro names the type from the provenance type_label; the raw token special_district is not in the HTML")
+ok(all(f"“{TYPE[b]}”" in html.unescape(H[b]) and "special_district" not in H[b] for b in BUILT), "AC8 the intro names the type from the provenance type_label; the raw token special_district is not in the HTML")
 
 # ---------------- AC9: titles ----------------
 allp = sorted(glob.glob("docs/**/*.html", recursive=True))
@@ -210,7 +235,7 @@ titles = {}
 for p in allp: titles.setdefault(re.search(r"<title>(.*?)</title>", rd(p)).group(1), []).append(p)
 names_all = [LATEST[b]["name"] for b in B]
 dupname = {n for n in names_all if names_all.count(n) > 1}
-ok(dupname == T12, f"AC9 the shared special-district names are the seven of spec T12: {sorted(dupname ^ T12)}")
+ok(dupname == T12, f"AC9 the shared special-district names are the six remaining of spec T12: {sorted(dupname ^ T12)}")
 bad9 = []
 for b in BUILT:
     name, county = LATEST[b]["name"], LATEST[b]["county"]
@@ -255,26 +280,57 @@ ok(not bad_ch, f"chart every special page has the claim <h3> and an svg.isd-t wh
 hub, hubh = parse(HUB), rd(HUB)
 sp_links = [h for h, _ in hub.links if h and re.fullmatch(r"/tx/[a-z0-9-]+-county/[a-z0-9-]+/", h)]
 ok(sorted(sp_links) == sorted(f"/{PATH[b]}" for b in BUILT) and len(sp_links) == N, f"AC12 hub links every built page exactly once ({len(sp_links)} links, computed {N})")
-groups = re.findall(r"<details class=cgroup(?: id=c-[A-Z])? data-c='[^']*'><summary>(.*?)</summary><ul class=counties>(.*?)</ul></details>", hubh)
+groups = re.findall(r"<details class=cgroup(?: id=c-[A-Z])? data-c='[^']*'><summary>(.*?)</summary>(.*?)</details>", hubh)
 gc = [(html.unescape(h2).rsplit("\u00a0(", 1)[0], re.findall(r"href='([^']+)'", ul)) for h2, ul in groups]
-ok([c for c, _ in gc] == sorted(HOME) and all(sorted(l) == sorted(f"/{PATH[b]}" for b in HOME[c]) for c, l in gc)
-   and all(html.unescape(h2).endswith(f"({len(HOME[html.unescape(h2).rsplit("\u00a0(", 1)[0]])})") for h2, _ in groups),
-   f"AC12 hub groups the links by home county ({len(gc)} groups, county order) with the computed count per county")
+SHOWN = {c: len(HOME.get(c, [])) + len(NEVERC.get(c, [])) for c in set(HOME) | set(NEVERC)}   # names listed per home county: built links + unlinked never-rated names
+ok([c for c, _ in gc] == sorted(SHOWN) and sorted(SHOWN) == sorted(ALLHOME) and all(sorted(l) == sorted(f"/{PATH[b]}" for b in HOME.get(c, [])) for c, l in gc)
+   and all(html.unescape(h2).endswith(f"({SHOWN[html.unescape(h2).rsplit("\u00a0(", 1)[0]]})") for h2, _ in groups),
+   f"AC12 hub groups the links by home county ({len(gc)} groups, county order, every county with a special district) with the computed count of names per county")
 ok(len(groups) == hubh.count("<details class=cgroup") and not re.search(r"<details[^>]*\bopen\b", hubh), "AC12 hub county groups are <details> in the HTML (crawlable, no JS-only list) and none is open by default")
 hm = main_of(hubh).replace(UNIT, "")
-li = re.findall(r"<li data-q='[^']*'>(.*?)</li>", re.sub(r"<h2>Source files</h2><ul>.*?</ul>", "", hm, flags=re.S))
-ok(len(li) == N == len(re.findall(r"<li[ >]", re.sub(r"<h2>Source files</h2><ul>.*?</ul>", "", hm, flags=re.S))) and all(x.startswith("<a href='/tx/") for x in li), f"AC12 every list item on the hub is a link to a built page ({len(li)}): unbuilt bodies are not listed one by one")
+hm_li = re.sub(r"<h2>Source files</h2><ul>.*?</ul>", "", hm, flags=re.S)
+li = re.findall(r"<li data-q='[^']*'>(<a href='/tx/.*?)</li>", hm_li)
+ok(len(li) == N and len(re.findall(r"<li[ >]", hm_li)) == N + len(NEVER) + len(NEVERC),
+   f"AC12 {len(li)} hub list items are links to built pages; the only other items are the {len(NEVER)} never-rated names (unlinked) and one never_rated lead per county that has some ({len(NEVERC)})")
 more = C["hub_more"].format(n=NU)
-ok(more in prose(hm) and prose(hm).count("without a page") == 1 and not re.search(r"\bnot on these pages yet\b", prose(hm)), f"AC12 the hub has one computed 'without a page' line: '{more}'")
+ok(more in prose(hm) and prose(hm).count(more) == 1 and "rather than listed" not in prose(hm) and "without a page yet" not in prose(hm)
+   and not re.search(r"\bnot on these pages yet\b", prose(hm)) and NU == len(NEVER), f"AC12/AC22 the hub has one computed no-page line, which covers only the never-rated bodies: '{more}'")
+n1c = [c for c, n in LEFT.items() if n == 1]
+ok(n1c and all(C["county_more"].format(county=c, n=1) in prose(rd(f"docs/tx/{slug(c)}/index.html")) and "rather than listed" not in prose(rd(f"docs/tx/{slug(c)}/index.html")) for c in n1c),
+   f"AC12/AC22 county_more with n=1 reads as ': 1.' ({len(n1c)} counties, e.g. {n1c[0] if n1c else 'none'})")
 ok("<table" not in hm and "sortable" not in hm and not re.search(r"\d\.\d{3}", prose(hm)) and "type_label" not in hubh, "AC12 hub has no table, no ranking, no rates and no type filter")
 ok(f"{N:,} Texas special districts" in prose(hm), "AC12 the hub's district count is the computed built-page count")
 ok(all("href='/tx/special-districts/'" in rd(p) for p in ("docs/tx/property-tax-rates/index.html", "docs/tx/index.html")), "AC12 the TX hub (/tx/property-tax-rates/ and /tx/) links /tx/special-districts/")
 
+# ---------------- AC25: never-rated bodies are unlinked names on the hub and the county page ----------------
+g6 = next(b for b in B if LATEST[b]["name"] == "Double Eagle Ranch PID (Imp Area #1)")
+NEV_SENT = html.escape(C["never_rated"], quote=False)
+bad25n = []
+for c in sorted(NEVERC):
+    nl = NEVERC[c]
+    m = re.search(r"<details class=cgroup(?: id=c-[A-Z])? data-c='" + re.escape(html.escape(c.lower(), quote=True)) + r"'><summary>.*?</summary>(.*?)</details>", hubh, re.S)
+    hgrp = m.group(1) if m else ""
+    never_ul = re.search(r'<ul class="counties never">(.*?)</ul>', hgrp, re.S)
+    lis = re.findall(r"<li(?: class=nlead)? data-q='([^']*)'>([^<]*)</li>", never_ul.group(1)) if never_ul else []   # first the nlead item (the never_rated sentence), then the names
+    lead, names = lis[:1], lis[1:]
+    cp = rd(f"docs/tx/{slug(c)}/index.html").split("<h2 id=special-districts>")[1].split("<p><strong>Special districts: many")[0]
+    cm = re.search(r"<p>" + re.escape(NEV_SENT) + r'</p><ul class="isds splist never">(.*?)</ul>', cp, re.S)
+    cnames = re.findall(r"<li>([^<]*)</li>", cm.group(1)) if cm else []
+    want_names = [LATEST[b]["name"] for b in nl]
+    if not (m and never_ul and len(lead) == 1 and html.unescape(lead[0][1]) == C["never_rated"] and [html.unescape(n) for _, n in names] == want_names
+            and cnames and [html.unescape(n) for n in cnames] == want_names and "<a" not in never_ul.group(1) and "<a" not in cm.group(1) and "<td" not in hgrp + cp):
+        bad25n.append(c)
+ok(not bad25n and sum(len(v) for v in NEVERC.values()) == len(NEVER), f"AC25 all {len(NEVER)} never-rated bodies are unlinked names, in natural order, under the never_rated line in their home-county group on the hub and on their county page, with no link and no rate cell: bad {bad25n[:3]}")
+ok(g6 == "tx-011-201-09" and g6 in NEVER and not os.path.exists(f"docs/{PATH[g6]}index.html") and not os.path.exists(f"docs/{PATH[g6]}index.json") and f"/{PATH[g6]}" not in hubh
+   and f"<li data-q='{html.escape(LATEST[g6]['name'].lower() + ' ' + TYPE[g6], quote=True)}'>{html.escape(LATEST[g6]['name'], quote=False)}</li>" in hubh
+   and f"<li>{html.escape(LATEST[g6]['name'], quote=False)}</li>" in rd(f"docs/tx/{slug(LATEST[g6]['county'])}/index.html"),
+   f"AC25 G6 Double Eagle Ranch PID (Imp Area #1) ({g6}): no page, no index.json, unlinked on the hub and on the {LATEST[g6]['county']} page")
+ok(all(not re.search(r"<a [^>]*>[^<]*" + re.escape(html.escape(LATEST[b]["name"], quote=False)) + r"</a>", hubh) for b in NEVER if LATEST[b]["name"] not in {LATEST[x]["name"] for x in BUILT}),
+   "AC25 no never-rated name is the text of any link on the hub")
+ok(prose(hm).count(C["never_rated"]) == len(NEVERC) and "body_id" not in hubh, "AC25 the never_rated sentence is on the hub once per county group that has never-rated names; no body_id is printed")
+
 # ---------------- AC13: county pages ----------------
 SP_OVER = 40   # AC4: a county with more built pages than this is grouped by type_label
-TYPE = {}      # body_id -> the latest year's provenance type_label, read from the pinned provenance CSVs (first row of the latest year, file order)
-for b in BUILT:
-    y, r, _ = next(t for t in ALLROWS[b] if t[0] == max(B[b])); TYPE[b] = PROV[y][(r["body_id"], r["levy_component"])]["type_label"]
 bad13, with_list, with_more, with_none = [], 0, 0, 0
 for c in COUNTIES:
     h = rd(f"docs/tx/{slug(c)}/index.html")
@@ -283,11 +339,13 @@ for c in COUNTIES:
     head, body = html.unescape(m.group(1)), m.group(2)
     nat = sorted(HOME.get(c, []), key=lambda b: natkey(LATEST[b]["name"], b))   # natural name order; a grouped county lists by type_label first (AC4 block)
     want = [f"/{PATH[b]}" for b in (sorted(nat, key=lambda b: TYPE[b]) if len(nat) > SP_OVER else nat)]
-    got = re.findall(r"<li><a href='([^']+)'>", body)
+    got = re.findall(r"<li><a href='([^']+)'>", body)   # linked names only; the never-rated names are plain <li>name</li>
     more_line = C["county_more"].format(county=c, n=LEFT.get(c, 0))
     none_line = C["county_none"]
     good = head == f"Special districts based in {c}" and got == want and (more_line in html.unescape(body)) == bool(LEFT.get(c)) and (none_line in html.unescape(body)) == (c not in ALLHOME)
     good = good and not re.search(r"\b0\b", re.sub(r"<[^>]+>", " ", body)) and (bool(want) == (c in HOME))
+    ub = html.unescape(body); ns = C["never_rated"]   # the never-rated names come after the built list or groups, then the computed line
+    good = good and (ns in ub) == (c in NEVERC) and (c not in NEVERC or (ub.index(ns) > max(ub.rfind("</a></li>"), ub.rfind("</details>")) and (not LEFT.get(c) or ub.index(ns) < ub.index(more_line))))
     if not good: bad13.append((c, got[:2], want[:2]))
     with_list += bool(want); with_more += bool(LEFT.get(c)); with_none += c not in ALLHOME
 ok(not bad13, f"AC13 every TX county page lists exactly its built home-county special pages (name order, linked) under 'Special districts based in <county>', after the school districts: bad {bad13[:3]}")
@@ -310,17 +368,88 @@ llms = rd("docs/llms.txt")
 llms_tx = next(l for l in llms.split("\n") if l.startswith("- Texas county and city"))
 ok("not listed on these pages yet" not in txh.desc and "not on these pages yet" not in txh.desc and "not collected" not in txh.desc + llms_tx and "not listed on these pages yet" not in llms_tx and "special districts" in txh.desc.lower() and "special districts" in llms_tx.lower(),
    "AC14 the TX hub description and the llms.txt Texas line no longer say special districts are 'not on these pages yet'; never 'not collected'")
-ok(not any(re.search(r"special_district|Capital Creek", t) for t in TXH.values()) and not any("school_district" in t for t in TXH.values()), "AC14 the raw tokens special_district / school_district and 'Capital Creek' appear in no TX page")
+ok(not any("special_district" in t for t in TXH.values()) and not any("school_district" in t for t in TXH.values()), "AC14 the raw tokens special_district / school_district appear in no TX page (Batch B: the published name 'Capital Creek' is allowed)")
 
-# ---------------- AC15: Capital Creek ----------------
+# ---------------- AC15 (batch A: absent) -> AC24 (batch B): G7 Capital Creek Ranch MUD ----------------
 docs_files = [p for p in glob.glob("docs/**/*", recursive=True) if os.path.isfile(p) and not p.endswith((".png", ".woff2", ".woff", ".ico"))]
-hit15 = [p for p in docs_files if re.search(r"tx-204-202-04|Capital Creek|SJC MUD 15", open(p, encoding="utf-8", errors="replace").read())]
-ok(not hit15 and "tx-204-202-04" in B and "tx-204-202-04" in UNBUILT, f"AC15 tx-204-202-04, 'Capital Creek' and 'SJC MUD 15' appear nowhere in docs/ ({len(docs_files)} files; the body has {RATED['tx-204-202-04']} rated year): {hit15[:3]}")
+g7 = "tx-204-202-04"
+g7p = f"docs/tx/san-jacinto-county/capital-creek-ranch-mud/index.html"
+ok(g7 in B and g7 in BUILT and RATED[g7] == 1 and PATH[g7] == "tx/san-jacinto-county/capital-creek-ranch-mud/" and os.path.isfile(g7p), f"AC24 G7 {g7} is rated in {RATED[g7]} year and built at /{PATH[g7]}")
+x7, h7 = parse(g7p), rd(g7p); t7 = x7.t["t-isd"]
+ok(x7.h1 == "Capital Creek Ranch MUD" and LATEST[g7]["county"] == "San Jacinto County" and "San Jacinto County" in html.unescape(x7.desc) and "San Jacinto County" in html.unescape(re.sub(r"<[^>]+>", " ", main_of(h7)))
+   and [c["text"] for c in t7[0]] == ["Year", "M&O", "I&S", "Total"] and [r[0]["text"] for r in t7[1:]] == [str(y) for y in YEARS]
+   and [[c["text"] for c in r[1:]] for r in t7[1:5]] == [["not listed"] * 3] * 4 and [c["text"] for c in t7[5][1:]] == ["0.55", "0", "0.55"] and t7[5][2]["text"] != "not reported",
+   "AC24 G7 Capital Creek Ranch MUD: H1, San Jacinto County, 2021-2024 'not listed', 2025 M&O 0.55, I&S 0 (prints 0, not 'not reported'), total 0.55")
+ok(not re.search(r"San Patricio|\b205\b|SJC MUD", prose(h7) + h7 + rd(g7p.replace("index.html", "index.json"))) and
+   {c for c in COUNTIES if c in prose(h7)} == {"San Jacinto County"}, "AC24 the Capital Creek page names no county but San Jacinto (no San Patricio, no 205, no SJC MUD)")
+hit15 = [p for p in docs_files if "SJC MUD 15" in open(p, encoding="utf-8", errors="replace").read()]
+ok(not hit15, f"AC24 'SJC MUD 15' appears nowhere in docs/ ({len(docs_files)} files): {hit15[:3]}")
+ok(json.load(open(g7p.replace("index.html", "index.json"))) == [{**{k: r[k] for k in sources.BASE_KEYS}, **{k: PROV[y][(g7, r["levy_component"])][k] for k in ("preliminary", "unit_basis", "type_label")}} for y, r, i in ALLROWS[g7]]
+   and f"/{PATH[g7]}" in hubh and f"/{PATH[g7]}" in rd("docs/tx/san-jacinto-county/index.html"), "AC24 G7 index.json holds exactly its three rows; the hub and the San Jacinto County page link it")
+
+# ---------------- AC23: G4 Port Freeport, G5 Brazoria County MUD #16 ----------------
+g4, g5 = by_name("Port Freeport", "Brazoria County"), by_name("Brazoria County MUD #16", "Brazoria County")
+p4, p5 = parse(f"docs/{PATH[g4]}index.html"), parse(f"docs/{PATH[g5]}index.html")
+ok((g4, g5) == ("tx-020-201-18", "tx-020-213-04") and PATH[g4] == "tx/brazoria-county/port-freeport/" and g4 in BUILT and g5 in BUILT and g4 not in BATCH_A and g5 not in BATCH_A,
+   "AC23 G4 / G5 body_ids and paths; both are batch B only (not rated in every year)")
+t4 = p4.t["t-isd"]
+ok(p4.h1 == "Port Freeport" and [c["text"] for c in t4[0]] == ["Year", "Name as printed", "M&O", "I&S", "Total"]
+   and [r[1]["text"] for r in t4[1:]] == ["Brazos River Harbor Navigation District"] * 3 + ["Port Freeport"] * 2
+   and [r[4]["text"] for r in t4[1:4]] == ["0.04", "0.035", "0.016007"] and t4[3][2]["text"] == "0" and t4[3][2]["href"]
+   and [[c["text"] for c in r[2:]] for r in t4[4:]] == [["not reported"] * 3] * 2 and C["names_note"] in html.unescape(rd(f"docs/{PATH[g4]}index.html")),
+   "AC23 G4 Port Freeport: 2021-2023 under Brazos River Harbor Navigation District, totals 0.04, 0.035, 0.016007, 2023 M&O 0 (a published zero); 2024-2025 'Port Freeport' with 'not reported' rates; names note shown")
+t5 = p5.t["t-isd"]
+ok([r[3]["text"] for r in t5[1:5]] == ["0.8", "0.75", "0.7", "0.65"] and [c["text"] for c in t5[5][1:]] == ["not listed"] * 3 and p5.h1 == "Brazoria County MUD #16",
+   "AC23 G5 Brazoria County MUD #16: totals 2021-2024 0.8, 0.75, 0.7, 0.65; 2025 'not listed'")
+ok(all(not re.search(r"(?i)dissolv|closed|merged|annex", re.sub(r"<[^>]+>", " ", main_of(rd(f"docs/{PATH[g]}index.html")))) for g in (g4, g5)),
+   "AC23 neither the G4 nor the G5 page says dissolved / closed / merged / annexed")
+
+# ---------------- specials chart: adjacent not-listed / not-reported runs ----------------
+# A body whose missing years include two different statuses in consecutive years. The build must not fail; the claim and
+# the table name both statuses; the SVG omits the under-chart notes that would collide at the same y (ISD layout unchanged).
+def _gap(b, y):
+    yr = B[b].get(y)
+    if not yr or "total" not in yr: return "not listed"
+    return "ok" if yr["total"][0]["rate"] else "not reported"
+ADJ = [b for b in BUILT if any(_gap(b, YEARS[i]) != "ok" and _gap(b, YEARS[i + 1]) != "ok" and _gap(b, YEARS[i]) != _gap(b, YEARS[i + 1]) for i in range(len(YEARS) - 1))]
+Xyr = {2021: 72, 2022: 126, 2023: 180, 2024: 234, 2025: 288}   # ISD_X; used only to check note midpoints
+def _mixed_mids(b):
+    rs = []
+    for y in YEARS:
+        g = _gap(b, y)
+        if g == "ok": continue
+        if rs and rs[-1][0] == g and rs[-1][2] == y - 1: rs[-1] = (g, rs[-1][1], y)
+        else: rs.append((g, y, y))
+    mids = []
+    i = 0
+    while i < len(rs):
+        j = i
+        while j + 1 < len(rs) and rs[j][2] + 1 == rs[j + 1][1]:
+            j += 1
+        if j > i:   # a mixed-status cluster: no under-chart note at any of its run midpoints
+            mids.extend(((Xyr[a] + Xyr[b_]) // 2, st) for st, a, b_ in rs[i:j + 1])
+        i = j + 1
+    return mids
+bad_adj = []
+for b in ADJ:
+    svg = re.search(r"<svg class=\"isd-t\".*?</svg>", H[b], re.S)
+    claim = re.search(r"<h3>(.*?)</h3>", H[b])
+    cells = " ".join(c["text"] for r in P[b].t["t-isd"][1:] for c in r)
+    notes = re.findall(r"<text class=\"m\" x=\"(\d+)\"[^>]*y=\"155\"[^>]*>([^<]+)</text>", svg.group(0)) if svg else []
+    hit = [(int(x), t) for x, t in notes if (int(x), t) in _mixed_mids(b)]
+    if not (svg and claim and "not listed" in html.unescape(claim.group(1)) and "not reported" in html.unescape(claim.group(1))
+            and not hit and "not listed" in cells and "not reported" in cells):
+        bad_adj.append(b)
+ok(ADJ and not bad_adj and not ({g4, g5, g7} & set(ADJ)),
+   f"specials chart: {len(ADJ)} built pages have touching not-listed / not-reported runs; each keeps both statuses in the claim and the table and omits under-chart notes for a mixed-status cluster (an isolated later run may still have a note); G4/G5/G7 are not in the set")
 
 # ---------------- AC16: sitemap, no noindex ----------------
 sm = rd("docs/sitemap.xml"); locs = re.findall(r"<loc>([^<]+)</loc>", sm)
 want_urls = [f"{BASE}/tx/special-districts/"] + [f"{BASE}/{PATH[b]}" for b in BUILT]
 ok(all(u in set(locs) for u in want_urls) and len(locs) == len(set(locs)) == len(allp) - 1, f"AC16 all {len(want_urls)} new TX URLs in sitemap.xml; sitemap locs {len(locs)} == HTML pages {len(allp)} minus the /tx/ alias")
+_special = set(want_urls); _base = [u for u in locs if u not in _special]
+ok(len(locs) == len(_base) + 1 + N and len(_base) + 1 + len(BATCH_A) == 3265 and len(locs) == 3265 + (N - len(BATCH_A)) == 4021 and N - len(BATCH_A) == 756,
+   f"AC26 sitemap loc count {len(locs)} = {len(_base)} existing + the hub + {N} special pages (batch A alone: {len(_base) + 1 + len(BATCH_A)}; batch B adds {N - len(BATCH_A)})")
 ok(not [p for p in allp if re.search(r"(?i)noindex", rd(p))] and len(rd("docs/robots.txt").strip().splitlines()) == 3, "AC16 no page carries noindex; robots.txt keeps its 3 lines")
 
 # ---------------- AC17: head ----------------
@@ -366,7 +495,7 @@ SRC = {f: rd(f) for f in ("statepages.py", "site_chrome.py", "build.py", "amend3
 
 # ---------------- AC1: two-tier ceiling, nothing clips, scale caption ----------------
 ok(spm.special_ceilings(SPECIALS) == (T1, T2) and (T1, T2) == (Decimal("1.50"), Decimal("3.00")), f"ANN1 the computed ceilings are tier 1 = {T1} (99th percentile, rounded up to 0.25) and tier 2 = {T2} (the largest total, rounded up)")
-ok(len(TIER2) == 14 and {b for b in BUILT if spm.page_ceiling(SPECIALS[b], T1, T2) == T2} == TIER2 and len(TIER2_ALL) == 25,
+ok(TIER2 and TIER2 == TIER2_ALL and {b for b in BUILT if spm.page_ceiling(SPECIALS[b], T1, T2) == T2} == TIER2,   # batch B: every body with a rate above tier 1 is rated, so has a page
    f"ANN1 the built pages with a year above {T1} are computed: {len(TIER2)} of {N} (all {len(B)} bodies: {len(TIER2_ALL)}); the builder's page_ceiling picks the same set")
 CAP1 = (f"Chart scale: 0 to {fmt(T1)} per $100 of taxable value, the same on every special-district page except the {len(TIER2)} with a rate above {fmt(T1)} (0 to {fmt(T2)}).")
 CAP2 = (f"Chart scale: 0 to {fmt(T2)} per $100 of taxable value, because this district’s rate went above {fmt(T1)}; most special-district pages use 0 to {fmt(T1)}.")
@@ -400,7 +529,7 @@ for b in BUILT:
     nt2 += b in TIER2; nt1 += b not in TIER2
 ok(not bad_scale, f"ANN1 every special chart is linear from zero on its page ceiling ({T1} or {T2}): each point's y = {Y_BASE} - rate / ceiling x {Y_BASE - Y_TOP} (lie factor 1): {bad_scale[:3]}")
 ok(not bad_clip, f"ANN1 nothing clips: every point and label of every special chart is inside the {VB_W}x{VB_H} viewBox and no total is above its page ceiling: {bad_clip[:3]}")
-ok(not bad_cap and nt2 == len(TIER2) == 14 and nt1 == N - 14, f"ANN1 every special page shows the scale caption right under its chart: {nt2} pages on the {fmt(T2)} caption, {nt1} on the {fmt(T1)} caption: {bad_cap[:3]}")
+ok(not bad_cap and nt2 == len(TIER2) and nt1 == N - len(TIER2), f"ANN1 every special page shows the scale caption right under its chart: {nt2} pages on the {fmt(T2)} caption, {nt1} on the {fmt(T1)} caption: {bad_cap[:3]}")
 peak = max((v, y) for y, v in TOT[by_name("Fort Bend MUD #218", "Fort Bend County")].items())
 ok(by_name("Fort Bend MUD #218", "Fort Bend County") in TIER2 and peak[0] == Decimal("2.48") and
    any(abs(cy - EXP_Y(Decimal("2.48"), T2)) < Decimal("0.006") for _, cy in parse_svg(H[by_name("Fort Bend MUD #218", "Fort Bend County")])[1]),
@@ -412,8 +541,8 @@ ok(all(any(cy == Y_TOP for _, cy in parse_svg(H[b])[1]) for b in at_top) and 'cy
 ok(not [b for b in BUILT if not (H[b].find("<svg") < H[b].find("Chart scale:") < H[b].find("<table"))], "ANN1 the caption follows the SVG and precedes the table on every special page")
 ok(not re.search(r"(?<![\d.])(?:1\.50|3\.00)(?!\d)", "\n".join(SRC.values())), "ANN1 neither 1.50 nor 3.00 is typed in generator source")
 import inspect
-ok(not re.search(r"(?<![\w.])14(?![\w.])", "".join(inspect.getsource(f) for f in (spm.special_ceilings, spm.page_ceiling, spm.tx_county_specials))) and
-   not re.search(r"(?<![\w.])14(?![\w.])", spm.SP_FILTER_JS), "ANN1 the number of tier-2 pages (14) is not typed in the new generator code")
+ok(not re.search(rf"(?<![\w.])(?:14|{len(TIER2)})(?![\w.])", "".join(inspect.getsource(f) for f in (spm.special_ceilings, spm.page_ceiling, spm.tx_county_specials))) and
+   not re.search(rf"(?<![\w.])(?:14|{len(TIER2)})(?![\w.])", spm.SP_FILTER_JS), f"ANN1 the number of tier-2 pages ({len(TIER2)}; 14 in batch A) is not typed in the new generator code")
 ok(not [p for p in glob.glob("docs/tx/school-districts/**/*.html", recursive=True) + [q for q in glob.glob("docs/tx/*/*/index.html") if q[len("docs/"):-len("index.html")] in ISD_PATHS] if "Chart scale" in rd(p)], "ANN1 no ISD page carries a scale caption")
 ok("<svg" not in main_of(hubh), "ANN1 no chart on the hub")
 
@@ -422,15 +551,19 @@ FLOOR = Y_BASE - 20
 def left_label(h):
     sv, circles, texts = parse_svg(h)
     return next(t for t in texts if t[0] == "v" and t[3] == "end"), circles, texts
-bad_lab, clamped = [], 0
+bad_lab, clamped, lone25 = [], 0, 0
 for b in BUILT:
+    if list(TOT[b]) == [2025]:   # a lone 2025 point has its one label on the right (the ISD rule), so it has no left label to clamp; the zero label is on the left
+        sv, circles, texts = parse_svg(H[b]); vs = [tx for tx in texts if tx[0] == "v"]
+        if not (len(vs) == 1 and vs[0][3] == "start" and vs[0][4] == RT(next(r["rate"] for yy, r, _ in ALLROWS[b] if yy == 2025 and r["levy_component"] == "total")) and vs[0][1] > circles[0][0]): bad_lab.append((b, "lone 2025 label"))
+        lone25 += 1; continue
     (cl, x, y, anc, t), circles, texts = left_label(H[b])
     py = circles[0][1]
     if not (y <= FLOOR and (y == py if py <= FLOOR else y == FLOOR) and t == RT(next(r["rate"] for yy, r, _ in ALLROWS[b] if yy == min(TOT[b]) and r["levy_component"] == "total"))): bad_lab.append(b)
     clamped += py > FLOOR
     zero = next(tx for tx in texts if tx[0] == "m" and tx[4] == "0")
     if zero[2] - y < 20: bad_lab.append((b, "touches 0"))
-ok(not bad_lab and clamped > 0, f"ANN2 every special page's left end label has y <= {FLOOR} ({Y_BASE} - 20), i.e. at least 20 units off the zero line; the label is clamped on {clamped} pages and the point keeps its true height: {bad_lab[:3]}")
+ok(not bad_lab and clamped > 0 and lone25 > 0 and g7 in [b for b in BUILT if list(TOT[b]) == [2025]], f"ANN2 ({lone25} lone-2025-point pages, incl. G7, label on the right) every other special page's left end label has y <= {FLOOR} ({Y_BASE} - 20), i.e. at least 20 units off the zero line; the label is clamped on {clamped} pages and the point keeps its true height: {bad_lab[:3]}")
 for nm, g in (("G2 Travis County ESD #1", g2), ("G3 Austin Community College District", g3)):
     (cl, x, y, anc, t), circles, texts = left_label(H[g])
     ok(circles[0][1] > FLOOR and y == FLOOR and y <= FLOOR and Y_BASE - y >= 20, f"ANN2 {nm}: the point is at y {circles[0][1]} (below the floor) and its left label {t} is drawn at y {y}, 20+ units above the 0 label at {Y_BASE}")
@@ -459,9 +592,9 @@ for slug_, b in (("harris-county-mud-26", g1), ("travis-county-esd-1", g2), ("au
 ok(not bad_g, f"ANN1/2 the built G1, G2, G3 and Fort Bend MUD #218 inline SVGs equal Ann's reference renders in {GOLD} (standalone wrapper removed): {bad_g}")
 
 # ---------------- AC3: hub A-Z row, natural order, per-name filter ----------------
-LETTERS = sorted({c[0].upper() for c in HOME})
+LETTERS = sorted({c[0].upper() for c in ALLHOME})   # a county group exists for every county with a special district, built or never rated
 nav = re.search(r'<nav class=az aria-label="Counties by first letter">(.*?)</nav>', hubh)
-ok(len(LETTERS) == 24 and not {"Q", "X"} & set(LETTERS) and nav and re.findall(r"<a href='#c-([A-Z])'>([A-Z])</a>", nav.group(1)) == [(l, l) for l in LETTERS] and hubh.count("<nav class=az") == 1,
+ok(not {"Q", "X"} & set(LETTERS) and nav and re.findall(r"<a href='#c-([A-Z])'>([A-Z])</a>", nav.group(1)) == [(l, l) for l in LETTERS] and hubh.count("<nav class=az") == 1,
    f"ANN3 the hub has one A-Z nav with a plain link to #c-X for each of the {len(LETTERS)} first letters that have a county group (computed; no Q or X)")
 grp = re.findall(r"<details class=cgroup( id=c-[A-Z])? data-c='([^']*)'><summary>([^<]*)</summary>", hubh)
 first_of = {}
@@ -474,7 +607,7 @@ hh = main_of(hubh)
 order = [hh.find(PRELIM), hh.find("<p class=lead>"), hh.find(UNIT), hh.find(C["hub_more"].format(n=NU)), hh.find("<div class=filter>"), hh.find("<nav class=az"), hh.find("<div id=isd-groups>"), hh.find("<h2>Source files</h2>"), hh.find(COVER)]
 ok(all(o >= 0 for o in order) and order == sorted(order), f"ANN3 hub order: banner, lead, unit callout, 'more' line, filter, A-Z row, county groups, sources, cover line")
 ok(not re.search(r"<details[^>]*\bopen\b", hubh) and "<table" not in hh and not re.search(r"\d\.\d{3}", prose(hh.replace(UNIT, ""))), "ANN3 groups stay closed; no rates on the hub (outside the unit callout)")
-hub_li = re.findall(r"<li data-q='([^']*)'><a href='(/tx/[^']+)'>([^<]*)</a></li>", hubh)
+hub_li = re.findall(r"<li data-q='([^']*)'><a href='(/tx/[^']+)'>([^<]*)</a></li>", hubh)   # the linked names (never-rated names are <li data-q=..>name</li>)
 by_path = {f"/{PATH[b]}": b for b in BUILT}
 ok(len(hub_li) == N and all(html.unescape(q) == html.unescape(nm).lower() + " " + TYPE[by_path[hr]] and html.unescape(nm).lower() in html.unescape(q) and TYPE[by_path[hr]] in html.unescape(q)
                             and html.unescape(nm) == LATEST[by_path[hr]]["name"] for q, hr, nm in hub_li),
@@ -487,41 +620,51 @@ hh_ = hn("Harris County"); mm_ = hn("Montgomery County")
 hmud = [int(n.rsplit("#", 1)[1]) for n in hh_ if re.fullmatch(r"Harris County MUD #\d+", n)]
 ok(hh_.index("Camfield MUD") < hh_.index("CNP Utility District") and hh_.index("Harris County MUD #25") + 1 == hh_.index("Harris County MUD #26")
    and len(hmud) > 20 and hmud == sorted(hmud) and hmud != sorted(hmud, key=str), "ANN3 Harris: Camfield MUD before CNP Utility District; MUD #25 then #26; the Harris County MUD numbers run 1, 2, ... 10, not 1, 10, 100")
-want_m = [f"East Montgomery County MUD #{i}" for i in (3, 4, 6, 7, 12)]
-ok(any(mm_[i:i + 5] == want_m for i in range(len(mm_))), "ANN3 Montgomery: East Montgomery County MUD #3, #4, #6, #7, #12 in that order")
-# the filter rule (the hub script implements exactly this; checked against the real script below)
+emm = [int(n.rsplit("#", 1)[1]) for n in mm_ if re.fullmatch(r"East Montgomery County MUD #\d+", n)]
+ok({3, 4, 6, 7, 12} <= set(emm) and emm == sorted(emm) and emm == sorted(int(LATEST[b]["name"].rsplit("#", 1)[1]) for b in BUILT if re.fullmatch(r"East Montgomery County MUD #\d+", LATEST[b]["name"])),
+   f"ANN3 Montgomery: East Montgomery County MUD numbers run in numeric order ({len(emm)} pages, incl. #3, #4, #6, #7, #12; batch B adds the rest)")
+# the filter rule (the hub script implements exactly this; checked against the real script below). Every <li> of a group takes part:
+# the linked names, the unlinked never-rated names and the never_rated lead (whose data-q holds every never-rated name's).
+GLI = {}   # county -> [(data-q, inner html)] in document order
+for _, dc, summ in grp: GLI[html.unescape(summ).rsplit("\u00a0(", 1)[0]] = [(html.unescape(q), inner) for q, inner in re.findall(r"<li(?: class=nlead)? data-q='([^']*)'>(.*?)</li>", hubh.split(f"data-c='{dc}'>")[1].split("</details>")[0])]
 def sp_filter(q):
     q = q.lower().strip(); shown = {}
     for gid_, dc, summ in grp:
         c = html.unescape(summ).rsplit("\u00a0(", 1)[0]
-        lis = [by_path[u] for u in hub_groups[c]]
-        hit = lis if (not q or dc.find(q) >= 0) else [b for b in lis if q in (LATEST[b]["name"].lower() + " " + TYPE[b]).lower()]
+        hit = GLI[c] if (not q or html.unescape(dc).find(q) >= 0) else [x for x in GLI[c] if q in x[0].lower()]
         if hit: shown[c] = hit
     return shown
+linked = lambda hit: [by_path[re.match(r"<a href='([^']+)'", x[1]).group(1)] for x in hit if x[1].startswith("<a ")]
 r = sp_filter("harris county")
-ok(len(r["Harris County"]) == len(HOME["Harris County"]) and set(r) == {c for c in HOME if "harris county" in c.lower()}, f"ANN3 filter: a county-name match shows that whole group ({len(r['Harris County'])} names) and hides the others")
+ok(len(linked(r["Harris County"])) == len(HOME["Harris County"]) and len(r["Harris County"]) == SHOWN["Harris County"] + (c_nlead := ("Harris County" in NEVERC)) and {c for c in SHOWN if "harris county" in c.lower()} <= set(r)
+   and all(all("harris county" in x[0].lower() for x in v) for c, v in r.items() if "harris county" not in c.lower()),   # another county's group appears only through a name whose data-q holds the query
+   f"ANN3 filter: a county-name match shows that whole group ({len(r['Harris County'])} names); any other group shows only the names that contain the query")
 r = sp_filter("harris county mud #26")
-ok(set(r) == {"Harris County"} and r["Harris County"] and all("harris county mud #26" in LATEST[b]["name"].lower() for b in r["Harris County"]) and
-   len(r["Harris County"]) == sum("harris county mud #26" in LATEST[b]["name"].lower() for b in BUILT), f"ANN3 filter: a full name matches per name ({len(r['Harris County'])} links in {len(r)} group, not the whole county)")
+ok(set(r) == {"Harris County"} and linked(r["Harris County"]) and all("harris county mud #26" in LATEST[b]["name"].lower() for b in linked(r["Harris County"])) and
+   len(linked(r["Harris County"])) == sum("harris county mud #26" in LATEST[b]["name"].lower() for b in BUILT), f"ANN3 filter: a full name matches per name ({len(linked(r['Harris County']))} links in {len(r)} group, not the whole county)")
 r = sp_filter("hospital")
-ok(sum(len(v) for v in r.values()) == sum("hospital" in (LATEST[b]["name"] + " " + TYPE[b]).lower() for b in BUILT) and all(c in r for c in HOME if any("hospital" in TYPE[b].lower() for b in HOME[c]) and "hospital" not in c.lower())
-   and any(TYPE[b] and "hospital" in TYPE[b].lower() and "hospital" not in LATEST[b]["name"].lower() for v in r.values() for b in v), f"ANN3 filter: 'hospital' matches the type label ({sum(len(v) for v in r.values())} links in {len(r)} groups)")
-ok(len(sp_filter("")) == len(HOME) and sp_filter("zzzz-no-such") == {}, "ANN3 filter: an empty box shows every group; no match hides every group")
+ok(sum(len(linked(v)) for v in r.values()) == sum("hospital" in (LATEST[b]["name"] + " " + TYPE[b]).lower() for b in BUILT) and all(c in r for c in HOME if any("hospital" in TYPE[b].lower() for b in HOME[c]) and "hospital" not in c.lower())
+   and any(TYPE[b] and "hospital" in TYPE[b].lower() and "hospital" not in LATEST[b]["name"].lower() for v in r.values() for b in linked(v)), f"ANN3 filter: 'hospital' matches the type label ({sum(len(linked(v)) for v in r.values())} links in {len(r)} groups)")
+ok(len(sp_filter("")) == len(SHOWN) and sp_filter("zzzz-no-such") == {}, "ANN3 filter: an empty box shows every group; no match hides every group")
+_nv = NEVERC[LATEST[g6]["county"]]
+r = sp_filter(LATEST[g6]["name"].lower())
+ok(set(r) == {LATEST[g6]["county"]} and any(x[1] == html.escape(LATEST[g6]["name"], quote=False) for x in r[LATEST[g6]["county"]]) and len(r[LATEST[g6]["county"]]) <= 1 + len(_nv)
+   and not linked(r[LATEST[g6]["county"]]), "ANN3/AC25 filter: typing a never-rated name shows that unlinked name (with the never_rated lead) and no link")
 ok("c-type" not in hubh and "type_label" not in hubh and "<select" not in hubh, "ANN3 no separate type-filter control (typing a type label in the search box is how it works)")
 if shutil.which("node"):
     stub = r"""
 function mk(o){return Object.assign({hidden:false,open:false,dataset:{},children:[]},o)}
-const spec=JSON.parse(process.argv[1]), script=process.argv[2];
+const spec=JSON.parse(require("fs").readFileSync(0,"utf8")), script=process.argv[1];   // the spec comes on stdin: it is too long for one argument
 const groups=spec.groups.map(g=>{const d=mk({dataset:{c:g.c}});const lis=g.li.map(q=>mk({dataset:{q:q}}));d.querySelectorAll=s=>s==='li'?lis:[];d._li=lis;return d});
 const box=mk({children:groups});const input=mk({value:'',dataset:{s:'isd-groups'}});
 global.document={querySelectorAll:s=>s==='.filter input[data-s]'?[input]:[],getElementById:i=>i==='isd-groups'?box:null};
 eval(script);
 const out={};for(const q of spec.queries){input.value=q;input.oninput();out[q]=groups.map((d,i)=>d.hidden?null:[d.open,d._li.map((l,j)=>l.hidden?-1:j).filter(j=>j>=0).length]);}
 console.log(JSON.stringify(out));"""
-    spec = {"groups": [{"c": html.unescape(dc), "li": [html.unescape(q) for q in re.findall(r"<li data-q='([^']*)'>", hubh.split(f"data-c='{dc}'>")[1].split("</details>")[0])]} for _, dc, _ in grp],
-            "queries": ["", "harris county", "harris county mud #26", "hospital", "zzzz-no-such", " Harris County MUD #26 "]}
+    spec = {"groups": [{"c": html.unescape(dc), "li": [html.unescape(q) for q in re.findall(r"<li(?: class=nlead)? data-q='([^']*)'>", hubh.split(f"data-c='{dc}'>")[1].split("</details>")[0])]} for _, dc, _ in grp],
+            "queries": ["", "harris county", "harris county mud #26", "hospital", "zzzz-no-such", " Harris County MUD #26 ", LATEST[g6]["name"].lower()]}
     script = re.search(r"<script>(document\.querySelectorAll\('\.filter input\[data-s\]'\).*?)</script>", hubh).group(1)
-    res = subprocess.run(["node", "-e", stub, json.dumps(spec), script], capture_output=True, text=True)
+    res = subprocess.run(["node", "-e", stub, script], input=json.dumps(spec), capture_output=True, text=True)
     out = json.loads(res.stdout) if res.returncode == 0 else {}
     def py_expect(q):
         shown = sp_filter(q); counts = []
@@ -536,20 +679,24 @@ ok(all(spm.FILTER_JS in rd(p) for p in (HUB, "docs/tx/school-districts/index.htm
 css = rd("docs/style.css")
 ok("\u00a0({n})" in C["hub_group"] and "\u00a0({n})" in C["sp_group"] and " (" not in C["hub_group"]+C["sp_group"],
    "ANN the count in hub and type-group summaries is joined with a non-breaking space")
-ok("@media(max-width:22.5rem){.tx-rates{font-size:.75rem}}" in css and len(css.encode()) < 7000,
-   f"ANN the 304-px multi-name table rule is in style.css and the file stays under the 7,000-byte cap ({len(css.encode())} bytes)")
+ok("@media(max-width:25rem){.tx-rates{font-size:.75rem}}" in css and "table.tx-rates{width:100%;table-layout:fixed}" in css
+   and "table.tx-rates td.num:not(:has(a)){white-space:normal}" in css and "table.tx-rates td.num{white-space:nowrap}" in css
+   and len(css.encode()) < 7100,
+   f"ANN the .tx-rates 0.75rem rule covers 304/375/390 (25rem=400px), tables are width 100%/fixed, empty rate phrases may wrap, numeric cells stay nowrap, and style.css stays under the 7,100-byte cap ({len(css.encode())} bytes)")
 ok("nav.az{display:flex;flex-wrap:wrap;gap:0 .25rem;margin:0 0 var(--s1)} nav.az a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}" in css
    and "ul.splist{columns:16rem;column-gap:var(--s2);margin:0 0 var(--s1)} ul.splist li{break-inside:avoid}" in css and "#sp-groups>details.cgroup>summary{" in css and "font:600 var(--fs0)/1.25" in css.split("#sp-groups>details.cgroup>summary{")[1].split("}")[0]
    and css.count("#sp-groups>details.cgroup") >= 6, "ANN3/4 style.css (from site_chrome.py) carries the exact A-Z and ul.splist rules and the #sp-groups rules with the summary at var(--fs0)")
 
 # ---------------- AC4: county lists: grouped by type over 40, one open list otherwise ----------------
 GROUPED = {c for c in HOME if len(HOME[c]) > SP_OVER}
-ok(len(GROUPED) == 6 and {c for c in HOME if len(HOME[c]) <= SP_OVER} == set(HOME) - GROUPED and len(HOME) - len(GROUPED) == 204 and {len(HOME[c]) for c in GROUPED} >= {374, 104, 90, 77, 56, 54} and len(HOME["Denton County"]) == 34 and "Harris County" in GROUPED,
-   f"ANN4 computed: {len(GROUPED)} counties have more than {SP_OVER} built special pages ({', '.join(f'{c[:-7]} {len(HOME[c])}' for c in sorted(GROUPED, key=lambda c: -len(HOME[c])))}); {len(HOME) - len(GROUPED)} use one open list; Denton has 34")
+OPEN = max((c for c in HOME if len(HOME[c]) <= SP_OVER), key=lambda c: (len(HOME[c]), c))   # the largest county that still uses one open list (batch A: Denton, 34)
+ok(GROUPED and "Harris County" in GROUPED and {c for c in HOME if len(HOME[c]) <= SP_OVER} == set(HOME) - GROUPED and OPEN not in GROUPED,
+   f"ANN4 computed: {len(GROUPED)} counties have more than {SP_OVER} built special pages ({', '.join(f'{c[:-7]} {len(HOME[c])}' for c in sorted(GROUPED, key=lambda c: -len(HOME[c])))}); {len(HOME) - len(GROUPED)} use one open list; the largest of them, {OPEN[:-7]}, has {len(HOME[OPEN])}")
 bad4 = []
 for c in COUNTIES:
     h = rd(f"docs/tx/{slug(c)}/index.html")
     sec = h.split("<h2 id=special-districts>")[1].split("<p><strong>Special districts: many")[0]
+    sec = re.sub(r"<p>" + re.escape(html.escape(C["never_rated"], quote=False)) + r'</p><ul class="isds splist never">.*?</ul>', "", sec, flags=re.S)   # the unlinked never-rated block is checked under AC25
     n = len(HOME.get(c, []))
     if n == 0:
         if "<ul" in sec or "<details" in sec or "sp-groups" in sec: bad4.append((c, "list on a county with none"))
@@ -568,10 +715,10 @@ for c in COUNTIES:
         if LEFT.get(c): more_txt = html.escape(C["county_more"].format(county=c, n=LEFT[c])); good = good and more_txt in sec and sec.index(more_txt) > sec.index("</details></div>")
     if (c in GROUPED) != ("sp-groups" in sec) or not good: bad4.append((c, n))
 ok(not bad4, f"ANN4 every TX county: more than {SP_OVER} built pages -> closed <details> per type_label (alphabetical, 'label (n)', natural order inside, 'without a page' line after); {SP_OVER} or fewer -> one open ul.isds.splist in natural order: {bad4[:3]}")
-den = rd("docs/tx/denton-county/index.html").split("<h2 id=special-districts>")[1]
+den = rd(f"docs/tx/{slug(OPEN)}/index.html").split("<h2 id=special-districts>")[1]
 har = rd("docs/tx/harris-county/index.html").split("<h2 id=special-districts>")[1].split("<p><strong>Special districts: many")[0]
 ok('<ul class="isds splist">' in den and "<details" not in den.split("<p><strong>Special districts: many")[0] and "<div id=sp-groups>" in har and har.count("<details class=cgroup>") >= 10 and "<ul class=isds>" not in har,
-   f"ANN4 Denton ({len(HOME['Denton County'])}) is an open list; Harris ({len(HOME['Harris County'])}) is grouped into {har.count('<details class=cgroup>')} closed type sections")
+   f"ANN4 {OPEN[:-7]} ({len(HOME[OPEN])}) is an open list; Harris ({len(HOME['Harris County'])}) is grouped into {har.count('<details class=cgroup>')} closed type sections")
 ok(all(not re.search(r"<ul class=isds>.*?</ul>", rd(f"docs/tx/{slug(c)}/index.html").split("<h2 id=special-districts>")[1].split("<p><strong>Special districts: many")[0]) for c in COUNTIES), "ANN4 the special-district lists are all ul.splist (the school-district list keeps ul.isds)")
 
 # ---------------- AC4/AC9 mutation: injected collisions fail the build before any write ----------------
@@ -649,7 +796,8 @@ ok(not re.search(r"\b(urllib|requests|http\.client|socket|subprocess)\b", rd("st
 
 # ---------------- standing: docs match code, CI runs this test ----------------
 rm = rd("README.md")
-ok(all(s in rm for s in ("/tx/special-districts/", "/tx/<county-slug>/<special-district-slug>/", "TX_SPECIAL_COPY", "TX_SPECIAL_BATCH", "python3 tests/test_tx_special_pages.py", COVER)), "AC28 README describes the special-district pages, hub, URL pattern, copy block, batch switch, cover line and the test command")
+ok(all(s in rm for s in ("/tx/special-districts/", "/tx/<county-slug>/<special-district-slug>/", "TX_SPECIAL_COPY", "TX_SPECIAL_BATCH", "python3 tests/test_tx_special_pages.py", COVER, "Batch B", 'constant `"B"`', "rated_years >= 1", 'TX_SPECIAL_COPY["never_rated"]', "Capital Creek")) and "Batch A)" not in rm.split("## Florida special-district pages")[0],
+   "AC28 README describes batch B (default switch, rated_years >= 1, never-rated names listed unlinked, Capital Creek), the special-district pages, hub, URL pattern, copy block, cover line and the test command")
 wf = rd(".github/workflows/build.yml")
 ok("      - run: python3 tests/test_tx_isd_pages.py\n      - run: python3 tests/test_tx_special_pages.py\n" in wf, "AC20 CI runs this test after the ISD test")
 print("FAILURES", len(FAIL)); sys.exit(1 if FAIL else 0)
