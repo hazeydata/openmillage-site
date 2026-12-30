@@ -202,4 +202,5 @@ footer{margin-top:var(--s6);font-size:var(--fs--1)}
 .tablewrap>table.rate-stack td,.tablewrap>table.rate-stack th{overflow-wrap:anywhere}
 .tablewrap>table.rate-stack td.num,.tablewrap>table.rate-stack td.num a{overflow-wrap:normal}
 }
+@media (min-width:40.0625rem){table.tx-rates.rate-stack th,table.tx-rates.rate-stack td{padding-left:.3rem;padding-right:.3rem}table.tx-rates.rate-stack>:is(thead,tbody)>tr>:first-child{width:20%}}
 """
